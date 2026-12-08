@@ -82,6 +82,13 @@ export default defineConfig((/* ctx */) => {
       // vueDevtools: true,
       // https: true,
       open: true, // opens browser window automatically
+      proxy: {
+        '/deepl': {
+          target: 'https://api-free.deepl.com',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/deepl/, ''),
+        },
+      },
     },
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#framework

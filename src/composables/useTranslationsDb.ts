@@ -1,0 +1,61 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+
+export type TTranslationStatus = 'pending' | 'done' | 'error';
+
+export type TTranslation = {
+  id?: number;
+  text: string;
+  sourceLang: string;
+  targetLang: string;
+  transcription: string;
+  translation: string;
+  status: TTranslationStatus;
+  createdAt: number;
+};
+
+interface TTranslatorDb extends DBSchema {
+  translations: {
+    key: number;
+    value: TTranslation;
+    indexes: { 'by-createdAt': number };
+  };
+}
+
+let dbPromise: Promise<IDBPDatabase<TTranslatorDb>> | undefined;
+
+function getDb(): Promise<IDBPDatabase<TTranslatorDb>> {
+  dbPromise ??= openDB<TTranslatorDb>('kkstranslator', 1, {
+    upgrade(db) {
+      const store = db.createObjectStore('translations', {
+        keyPath: 'id',
+        autoIncrement: true,
+      });
+      store.createIndex('by-createdAt', 'createdAt');
+    },
+  });
+  return dbPromise;
+}
+
+export function useTranslationsDb() {
+  const getAll = async (): Promise<TTranslation[]> => {
+    const db = await getDb();
+    return db.getAllFromIndex('translations', 'by-createdAt');
+  };
+
+  const add = async (record: TTranslation): Promise<TTranslation> => {
+    const db = await getDb();
+    const id = await db.add('translations', record);
+    return { ...record, id };
+  };
+
+  const update = async (record: TTranslation): Promise<void> => {
+    const db = await getDb();
+    await db.put('translations', record);
+  };
+
+  return {
+    getAll,
+    add,
+    update,
+  };
+}

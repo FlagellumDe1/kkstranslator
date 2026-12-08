@@ -1,81 +1,322 @@
 <template>
   <q-layout view="lHh Lpr lFf">
-    <q-header elevated>
-      <q-toolbar>
-        <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
-
-        <q-toolbar-title> Quasar App </q-toolbar-title>
-
-        <div>Quasar v{{ $q.version }}</div>
-      </q-toolbar>
-    </q-header>
-
-    <q-drawer v-model="leftDrawerOpen" show-if-above bordered>
-      <q-list>
-        <q-item-label header> Essential Links </q-item-label>
-
-        <EssentialLink v-for="link in linksList" :key="link.label" v-bind="link" />
-      </q-list>
-    </q-drawer>
-
     <q-page-container>
-      <router-view />
+      <q-page class="q-pa-md">
+        <div class="translator">
+          <div class="translator-row translator-row--languages">
+            <div class="translator-col">
+              <q-btn
+                v-if="!languagesExpanded"
+                flat
+                dense
+                no-caps
+                class="lang-toggle"
+                @click="languagesExpanded = true"
+              >
+                <q-icon name="translate" size="18px" class="q-mr-sm" />
+                <span>{{ sourceLangName }} → {{ targetLangName }}</span>
+                <q-icon name="expand_more" size="18px" />
+              </q-btn>
+              <div v-else class="lang-selects">
+                <q-select
+                  v-model="sourceLang"
+                  :options="languages"
+                  option-value="language"
+                  option-label="name"
+                  emit-value
+                  map-options
+                  dense
+                  borderless
+                  hide-bottom-space
+                  label="Source"
+                />
+                <q-icon name="arrow_forward" size="18px" color="grey-6" />
+                <q-select
+                  v-model="targetLang"
+                  :options="languages"
+                  option-value="language"
+                  option-label="name"
+                  emit-value
+                  map-options
+                  dense
+                  borderless
+                  hide-bottom-space
+                  label="Target"
+                />
+                <q-btn flat dense round size="sm" icon="close" @click="languagesExpanded = false" />
+              </div>
+            </div>
+            <div class="translator-col" />
+            <div class="translator-col" />
+          </div>
+
+          <div v-for="row in rows" :key="row.id" class="translator-row">
+            <div class="translator-col">
+              <q-input
+                v-if="isEditing(row, 'text')"
+                v-model="editDraft"
+                data-editing="true"
+                borderless
+                dense
+                hide-bottom-space
+                @keydown.enter.prevent="saveTextEdit(row)"
+                @keydown.esc="cancelEdit"
+                @blur="cancelEdit"
+              />
+              <template v-else>
+                {{ row.text }}
+                <q-btn
+                  v-if="row.status !== 'pending' && row.id !== undefined"
+                  flat
+                  dense
+                  round
+                  size="sm"
+                  icon="edit"
+                  class="edit-btn"
+                  @click="startEdit(row, 'text')"
+                >
+                  <q-tooltip>Edit text</q-tooltip>
+                </q-btn>
+              </template>
+            </div>
+            <div class="translator-col translator-col--transcription">
+              {{ row.transcription }}
+            </div>
+            <div class="translator-col translator-col--translation">
+              <q-input
+                v-if="isEditing(row, 'translation')"
+                v-model="editDraft"
+                data-editing="true"
+                borderless
+                dense
+                hide-bottom-space
+                @keydown.enter.prevent="saveTranslationEdit(row)"
+                @keydown.esc="cancelEdit"
+                @blur="cancelEdit"
+              />
+              <q-spinner-dots v-else-if="row.status === 'pending'" size="20px" color="grey-6" />
+              <q-icon
+                v-else-if="row.status === 'error'"
+                name="error_outline"
+                size="20px"
+                color="negative"
+              >
+                <q-tooltip>Translation request failed</q-tooltip>
+              </q-icon>
+              <template v-else>
+                {{ row.translation }}
+                <q-btn
+                  v-if="row.id !== undefined"
+                  flat
+                  dense
+                  round
+                  size="sm"
+                  icon="edit"
+                  class="edit-btn"
+                  @click="startEdit(row, 'translation')"
+                >
+                  <q-tooltip>Edit translation</q-tooltip>
+                </q-btn>
+              </template>
+            </div>
+          </div>
+
+          <div class="translator-row">
+            <div class="translator-col">
+              <q-input
+                v-model="draft"
+                borderless
+                dense
+                hide-bottom-space
+                placeholder="Type text and press Enter…"
+                @keydown.enter.prevent="submit"
+              />
+            </div>
+            <div class="translator-col" />
+            <div class="translator-col" />
+          </div>
+        </div>
+        <div class="sign">made by kks :)</div>
+      </q-page>
     </q-page-container>
   </q-layout>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import EssentialLink, { type EssentialLinkProps } from '@/components/EssentialLink.vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
+import { getLanguages, getPhonetics, translate, type TLanguage } from '@/api/translator';
+import { useTranslationsDb, type TTranslation } from '@/composables/useTranslationsDb';
 
-const linksList: EssentialLinkProps[] = [
-  {
-    label: 'Docs',
-    caption: 'quasar.dev',
-    icon: 'school',
-    link: 'https://quasar.dev',
-  },
-  {
-    label: 'GitHub',
-    caption: 'github.com/quasarframework',
-    icon: 'code',
-    link: 'https://github.com/quasarframework',
-  },
-  {
-    label: 'Discord Chat Channel',
-    caption: 'chat.quasar.dev',
-    icon: 'chat',
-    link: 'https://chat.quasar.dev',
-  },
-  {
-    label: 'Forum',
-    caption: 'forum.quasar.dev',
-    icon: 'record_voice_over',
-    link: 'https://forum.quasar.dev',
-  },
-  {
-    label: 'Twitter',
-    caption: '@quasarframework',
-    icon: 'rss_feed',
-    link: 'https://twitter.quasar.dev',
-  },
-  {
-    label: 'Facebook',
-    caption: '@QuasarFramework',
-    icon: 'public',
-    link: 'https://facebook.quasar.dev',
-  },
-  {
-    label: 'Quasar Awesome',
-    caption: 'Community Quasar projects',
-    icon: 'favorite',
-    link: 'https://awesome.quasar.dev',
-  },
-];
+const { getAll, add, update } = useTranslationsDb();
 
-const leftDrawerOpen = ref(false);
+const languages = ref<TLanguage[]>([]);
+const sourceLang = ref('EN');
+const targetLang = ref('RU');
+const languagesExpanded = ref(false);
+const draft = ref('');
+const rows = ref<TTranslation[]>([]);
+const editing = ref<{ id: number; field: 'text' | 'translation' } | null>(null);
+const editDraft = ref('');
 
-function toggleLeftDrawer() {
-  leftDrawerOpen.value = !leftDrawerOpen.value;
+const sourceLangName = computed(
+  () =>
+    languages.value.find((item) => item.language === sourceLang.value)?.name ?? sourceLang.value,
+);
+const targetLangName = computed(
+  () =>
+    languages.value.find((item) => item.language === targetLang.value)?.name ?? targetLang.value,
+);
+
+async function requestTranslation(row: TTranslation): Promise<void> {
+  const text = row.text;
+  try {
+    const isEnglishSource = row.sourceLang.toUpperCase() === 'EN';
+    const [translation, transcription] = await Promise.all([
+      translate(text, row.sourceLang, row.targetLang),
+      isEnglishSource ? getPhonetics(text) : Promise.resolve(''),
+    ]);
+    row.translation = translation;
+    row.transcription = transcription;
+    row.status = 'done';
+  } catch (e) {
+    console.error(e);
+    row.status = 'error';
+  }
+  await update({ ...row });
 }
+
+async function submit(): Promise<void> {
+  const text = draft.value.trim();
+  if (!text) {
+    return;
+  }
+  draft.value = '';
+
+  const created = await add({
+    text,
+    sourceLang: sourceLang.value,
+    targetLang: targetLang.value,
+    transcription: '',
+    translation: '',
+    status: 'pending',
+    createdAt: Date.now(),
+  });
+  rows.value.push(created);
+  const row = rows.value[rows.value.length - 1] as TTranslation;
+  await requestTranslation(row);
+}
+
+function isEditing(row: TTranslation, field: 'text' | 'translation'): boolean {
+  const current = editing.value;
+  if (current === null || current.id !== row.id) {
+    return false;
+  }
+  return current.field === field;
+}
+
+function startEdit(row: TTranslation, field: 'text' | 'translation'): void {
+  if (row.id === undefined || row.status === 'pending') {
+    return;
+  }
+  editing.value = { id: row.id, field };
+  editDraft.value = field === 'text' ? row.text : row.translation;
+  void nextTick(() => {
+    const input = document.querySelector<HTMLInputElement>('[data-editing="true"] input');
+    input?.focus();
+  });
+}
+
+function cancelEdit(): void {
+  editing.value = null;
+}
+
+async function saveTextEdit(row: TTranslation): Promise<void> {
+  if (editing.value?.field !== 'text') {
+    return;
+  }
+  const text = editDraft.value.trim();
+  editing.value = null;
+  if (!text || text === row.text) {
+    return;
+  }
+  row.text = text;
+  row.transcription = '';
+  row.translation = '';
+  row.status = 'pending';
+  await update({ ...row });
+  await requestTranslation(row);
+}
+
+async function saveTranslationEdit(row: TTranslation): Promise<void> {
+  if (editing.value?.field !== 'translation') {
+    return;
+  }
+  editing.value = null;
+  row.translation = editDraft.value.trim();
+  await update({ ...row });
+}
+
+onMounted(async () => {
+  try {
+    rows.value = await getAll();
+  } catch (e) {
+    console.error(e);
+  }
+  try {
+    languages.value = await getLanguages();
+  } catch (e) {
+    console.error(e);
+  }
+});
 </script>
+
+<style scoped lang="scss">
+.translator {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.translator-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+.translator-col {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.edit-btn {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.translator-row:hover .edit-btn {
+  opacity: 1;
+}
+
+.translator-col--transcription {
+  color: rgba(0, 0, 0, 0.45);
+  font-style: italic;
+}
+
+.lang-toggle {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.lang-selects {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .q-select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+</style>
