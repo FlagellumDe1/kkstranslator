@@ -33,6 +33,33 @@ pnpm run lint:check
 quasar build
 ```
 
+### Deploy the DeepL proxy (Cloudflare Worker)
+
+The app talks to DeepL through a Cloudflare Worker proxy (`src-worker/`).
+The DeepL API key lives in a worker secret and is never shipped to the client.
+
+One-time setup:
+
+```bash
+npx wrangler login
+```
+
+Deploy the worker:
+
+```bash
+yarn deploy:worker
+```
+
+Set the DeepL API key as a worker secret:
+
+```bash
+npx wrangler secret put DEEPL_KEY --config src-worker/wrangler.toml
+```
+
+After the first deploy, copy the printed worker URL
+(`https://kkstranslator-proxy.<your-subdomain>.workers.dev`) into
+`DEEPL_PROXY_URL` in `src/api/translator.ts`.
+
 ### Customize the configuration
 
 See [Configuring quasar.config.js](https://v2.quasar.dev/quasar-cli-vite/quasar-config-file).

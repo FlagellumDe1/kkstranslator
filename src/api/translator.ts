@@ -20,11 +20,10 @@ type TDeepLTranslateResponse = {
   }[];
 };
 
+const DEEPL_PROXY_URL = 'https://kkstranslator-proxy.flagellumde12001.workers.dev/';
+
 const deepl = axios.create({
-  baseURL: 'https://api-free.deepl.com',
-  headers: {
-    Authorization: 'DeepL-Auth-Key 1e45f839-7052-43a1-90ac-e74ab4f86540:fx',
-  },
+  baseURL: DEEPL_PROXY_URL,
 });
 
 const dictionaryApi = axios.create({

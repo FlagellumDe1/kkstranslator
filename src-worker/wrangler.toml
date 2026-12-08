@@ -1,0 +1,3 @@
+name = "kkstranslator-proxy"
+main = "index.ts"
+compatibility_date = "2026-12-01"
