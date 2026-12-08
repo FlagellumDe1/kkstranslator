@@ -47,7 +47,19 @@
               </div>
             </div>
             <div class="translator-col" />
-            <div class="translator-col" />
+            <div class="translator-col translator-col--actions">
+              <q-btn
+                flat
+                dense
+                round
+                size="sm"
+                icon="download"
+                class="export-btn"
+                @click="exportJson"
+              >
+                <q-tooltip>Export JSON</q-tooltip>
+              </q-btn>
+            </div>
           </div>
 
           <div v-for="row in rows" :key="row.id" class="translator-row">
@@ -128,8 +140,10 @@
                 borderless
                 dense
                 hide-bottom-space
-                placeholder="Type text and press Enter…"
-                @keydown.enter.prevent="submit"
+                placeholder="Type a word…"
+                @keydown.enter.prevent="submitNow"
+                @blur="submitNow"
+                @update:model-value="queueSubmit"
               />
             </div>
             <div class="translator-col" />
@@ -143,7 +157,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { getLanguages, getPhonetics, translate, type TLanguage } from '@/api/translator';
 import { useTranslationsDb, type TTranslation } from '@/composables/useTranslationsDb';
 
@@ -166,6 +180,24 @@ const targetLangName = computed(
   () =>
     languages.value.find((item) => item.language === targetLang.value)?.name ?? targetLang.value,
 );
+
+
+function exportJson(): void {
+  const data = rows.value
+    .filter((row) => row.status !== 'pending')
+    .map((row) => ({
+      word: row.text,
+      transcription: row.transcription,
+      translation: row.translation,
+    }));
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'dictionary.json';
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 async function requestTranslation(row: TTranslation): Promise<void> {
   const text = row.text;
@@ -204,6 +236,23 @@ async function submit(): Promise<void> {
   rows.value.push(created);
   const row = rows.value[rows.value.length - 1] as TTranslation;
   await requestTranslation(row);
+}
+
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+function submitNow(): void {
+  if (debounceTimer !== null) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+  void submit();
+}
+
+function queueSubmit(): void {
+  if (debounceTimer !== null) {
+    clearTimeout(debounceTimer);
+  }
+  debounceTimer = setTimeout(submitNow, 1000);
 }
 
 function isEditing(row: TTranslation, field: 'text' | 'translation'): boolean {
@@ -255,6 +304,13 @@ async function saveTranslationEdit(row: TTranslation): Promise<void> {
   row.translation = editDraft.value.trim();
   await update({ ...row });
 }
+
+onUnmounted(() => {
+  if (debounceTimer !== null) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+});
 
 onMounted(async () => {
   try {
@@ -371,6 +427,20 @@ onMounted(async () => {
   .q-select {
     flex: 1;
     min-width: 0;
+  }
+}
+
+.translator-col--actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.export-btn {
+  color: rgba(0, 0, 0, 0.45);
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--q-primary);
   }
 }
 </style>

@@ -48,7 +48,7 @@ export default defineConfig((/* ctx */) => {
       vueRouterMode: 'hash', // available values: 'hash', 'history'
       // vueRouterBase,
 
-      // publicPath: '/',
+      publicPath: '/kkstranslator/',
       // define: {},
       // defineEnv: {}
       // ignorePublicFolder: true,
@@ -82,13 +82,6 @@ export default defineConfig((/* ctx */) => {
       // vueDevtools: true,
       // https: true,
       open: true, // opens browser window automatically
-      proxy: {
-        '/deepl': {
-          target: 'https://api-free.deepl.com',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/deepl/, ''),
-        },
-      },
     },
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#framework
