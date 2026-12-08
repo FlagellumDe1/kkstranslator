@@ -273,27 +273,65 @@ onMounted(async () => {
 <style scoped lang="scss">
 .translator {
   max-width: 760px;
-  margin: 0 auto;
+  margin: 24px auto 0;
+  padding: 20px 28px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.06),
+    0 1px 2px rgba(25, 35, 60, 0.04);
 }
 
 .translator-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
-  gap: 16px;
+  gap: 0;
   align-items: center;
-  min-height: 40px;
-  padding: 4px 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  min-height: 44px;
+  padding: 6px 12px;
+  margin: 0 -12px;
+  border-radius: 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: rgba(25, 118, 210, 0.03);
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
 }
 
 .translator-col {
   min-width: 0;
   overflow-wrap: break-word;
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 4px 16px;
+
+  &:first-child {
+    padding-left: 0;
+  }
+
+  &:last-child {
+    padding-right: 0;
+  }
+}
+
+.translator-col + .translator-col {
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .edit-btn {
   opacity: 0;
-  transition: opacity 0.15s;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    color: var(--q-primary);
+  }
 }
 
 .translator-row:hover .edit-btn {
@@ -303,10 +341,26 @@ onMounted(async () => {
 .translator-col--transcription {
   color: rgba(0, 0, 0, 0.45);
   font-style: italic;
+  font-size: 15px;
+  text-align: center;
+}
+
+.translator-col--translation {
+  font-weight: 500;
 }
 
 .lang-toggle {
   color: rgba(0, 0, 0, 0.6);
+  border-radius: 20px;
+  padding: 4px 12px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background-color: rgba(25, 118, 210, 0.08);
+    color: var(--q-primary);
+  }
 }
 
 .lang-selects {
