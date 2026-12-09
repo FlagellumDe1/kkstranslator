@@ -2,179 +2,185 @@
   <q-layout view="lHh Lpr lFf">
     <q-page-container>
       <q-page class="q-pa-md">
-        <div class="translator">
-          <div class="translator-row translator-row--languages">
-            <div class="translator-col">
-              <q-btn
-                v-if="!languagesExpanded"
-                flat
-                dense
-                no-caps
-                class="lang-toggle"
-                @click="languagesExpanded = true"
-              >
-                <q-icon name="translate" size="18px" class="q-mr-sm" />
-                <span>{{ sourceLangName }} → {{ targetLangName }}</span>
-                <q-icon name="expand_more" size="18px" />
-              </q-btn>
-              <div v-else class="lang-selects">
-                <q-select
-                  v-model="sourceLang"
-                  :options="languages"
-                  option-value="language"
-                  option-label="name"
-                  emit-value
-                  map-options
+        <div class="translator-wrap">
+          <div class="translator-actions">
+            <q-btn outline no-caps color="primary" class="action-btn" @click="triggerImport">
+              Импорт
+            </q-btn>
+            <q-btn outline no-caps color="primary" class="action-btn" @click="exportJson">
+              Экспорт
+            </q-btn>
+            <input
+              ref="fileInput"
+              type="file"
+              accept=".json,application/json"
+              class="import-input"
+              @change="onImportFileChange"
+            />
+          </div>
+          <div class="translator">
+            <div class="translator-row translator-row--languages">
+              <div class="translator-col">
+                <q-btn
+                  v-if="!languagesExpanded"
+                  flat
                   dense
+                  no-caps
+                  class="lang-toggle"
+                  @click="languagesExpanded = true"
+                >
+                  <q-icon name="translate" size="18px" class="q-mr-sm" />
+                  <span>{{ sourceLangName }} → {{ targetLangName }}</span>
+                  <q-icon name="expand_more" size="18px" />
+                </q-btn>
+                <div v-else class="lang-selects">
+                  <q-select
+                    v-model="sourceLang"
+                    :options="languages"
+                    option-value="language"
+                    option-label="name"
+                    emit-value
+                    map-options
+                    dense
+                    borderless
+                    hide-bottom-space
+                    label="Источник"
+                  />
+                  <q-icon name="arrow_forward" size="18px" color="grey-6" />
+                  <q-select
+                    v-model="targetLang"
+                    :options="languages"
+                    option-value="language"
+                    option-label="name"
+                    emit-value
+                    map-options
+                    dense
+                    borderless
+                    hide-bottom-space
+                    label="Перевод"
+                  />
+                  <q-btn
+                    flat
+                    dense
+                    round
+                    size="sm"
+                    icon="close"
+                    @click="languagesExpanded = false"
+                  />
+                </div>
+              </div>
+              <div class="translator-col" />
+              <div class="translator-col" />
+            </div>
+
+            <div v-for="row in rows" :key="row.id" class="translator-row">
+              <div class="translator-col">
+                <q-input
+                  v-if="isEditing(row, 'text')"
+                  v-model="editDraft"
+                  data-editing="true"
                   borderless
-                  hide-bottom-space
-                  label="Source"
-                />
-                <q-icon name="arrow_forward" size="18px" color="grey-6" />
-                <q-select
-                  v-model="targetLang"
-                  :options="languages"
-                  option-value="language"
-                  option-label="name"
-                  emit-value
-                  map-options
                   dense
-                  borderless
                   hide-bottom-space
-                  label="Target"
+                  @keydown.enter.prevent="saveTextEdit(row)"
+                  @keydown.esc="cancelEdit"
+                  @blur="cancelEdit"
                 />
-                <q-btn flat dense round size="sm" icon="close" @click="languagesExpanded = false" />
+                <template v-else>
+                  {{ row.text }}
+                  <q-btn
+                    v-if="row.status !== 'pending' && row.id !== undefined"
+                    flat
+                    dense
+                    round
+                    size="sm"
+                    icon="edit"
+                    class="edit-btn"
+                    @click="startEdit(row, 'text')"
+                  >
+                    <q-tooltip>Изменить слово</q-tooltip>
+                  </q-btn>
+                </template>
+              </div>
+              <div class="translator-col translator-col--transcription">
+                {{ row.transcription }}
+              </div>
+              <div class="translator-col translator-col--translation">
+                <q-input
+                  v-if="isEditing(row, 'translation')"
+                  v-model="editDraft"
+                  data-editing="true"
+                  borderless
+                  dense
+                  hide-bottom-space
+                  @keydown.enter.prevent="saveTranslationEdit(row)"
+                  @keydown.esc="cancelEdit"
+                  @blur="cancelEdit"
+                />
+                <q-spinner-dots v-else-if="row.status === 'pending'" size="20px" color="grey-6" />
+                <q-icon
+                  v-else-if="row.status === 'error'"
+                  name="error_outline"
+                  size="20px"
+                  color="negative"
+                >
+                  <q-tooltip>Не удалось выполнить перевод</q-tooltip>
+                </q-icon>
+                <template v-else>
+                  {{ row.translation }}
+                  <q-btn
+                    v-if="row.id !== undefined"
+                    flat
+                    dense
+                    round
+                    size="sm"
+                    icon="edit"
+                    class="edit-btn"
+                    @click="startEdit(row, 'translation')"
+                  >
+                    <q-tooltip>Изменить перевод</q-tooltip>
+                  </q-btn>
+                </template>
               </div>
             </div>
-            <div class="translator-col" />
-            <div class="translator-col translator-col--actions">
-              <q-btn
-                flat
-                dense
-                round
-                size="sm"
-                icon="upload"
-                class="export-btn"
-                @click="triggerImport"
-              >
-                <q-tooltip>Import JSON</q-tooltip>
-              </q-btn>
-              <q-btn
-                flat
-                dense
-                round
-                size="sm"
-                icon="download"
-                class="export-btn"
-                @click="exportJson"
-              >
-                <q-tooltip>Export JSON</q-tooltip>
-              </q-btn>
-              <input
-                ref="fileInput"
-                type="file"
-                accept=".json,application/json"
-                class="import-input"
-                @change="onImportFileChange"
-              />
-            </div>
-          </div>
 
-          <div v-for="row in rows" :key="row.id" class="translator-row">
-            <div class="translator-col">
-              <q-input
-                v-if="isEditing(row, 'text')"
-                v-model="editDraft"
-                data-editing="true"
-                borderless
-                dense
-                hide-bottom-space
-                @keydown.enter.prevent="saveTextEdit(row)"
-                @keydown.esc="cancelEdit"
-                @blur="cancelEdit"
-              />
-              <template v-else>
-                {{ row.text }}
-                <q-btn
-                  v-if="row.status !== 'pending' && row.id !== undefined"
-                  flat
+            <div class="translator-row">
+              <div class="translator-col">
+                <q-input
+                  v-model="draft"
+                  borderless
                   dense
-                  round
-                  size="sm"
-                  icon="edit"
-                  class="edit-btn"
-                  @click="startEdit(row, 'text')"
-                >
-                  <q-tooltip>Edit text</q-tooltip>
-                </q-btn>
-              </template>
+                  hide-bottom-space
+                  placeholder="Введите слово…"
+                  @keydown.enter.prevent="submitNow"
+                  @blur="submitNow"
+                  @update:model-value="queueSubmit"
+                />
+              </div>
+              <div class="translator-col" />
+              <div class="translator-col" />
             </div>
-            <div class="translator-col translator-col--transcription">
-              {{ row.transcription }}
-            </div>
-            <div class="translator-col translator-col--translation">
-              <q-input
-                v-if="isEditing(row, 'translation')"
-                v-model="editDraft"
-                data-editing="true"
-                borderless
-                dense
-                hide-bottom-space
-                @keydown.enter.prevent="saveTranslationEdit(row)"
-                @keydown.esc="cancelEdit"
-                @blur="cancelEdit"
-              />
-              <q-spinner-dots v-else-if="row.status === 'pending'" size="20px" color="grey-6" />
-              <q-icon
-                v-else-if="row.status === 'error'"
-                name="error_outline"
-                size="20px"
-                color="negative"
-              >
-                <q-tooltip>Translation request failed</q-tooltip>
-              </q-icon>
-              <template v-else>
-                {{ row.translation }}
-                <q-btn
-                  v-if="row.id !== undefined"
-                  flat
-                  dense
-                  round
-                  size="sm"
-                  icon="edit"
-                  class="edit-btn"
-                  @click="startEdit(row, 'translation')"
-                >
-                  <q-tooltip>Edit translation</q-tooltip>
-                </q-btn>
-              </template>
-            </div>
-          </div>
-
-          <div class="translator-row">
-            <div class="translator-col">
-              <q-input
-                v-model="draft"
-                borderless
-                dense
-                hide-bottom-space
-                placeholder="Type a word…"
-                @keydown.enter.prevent="submitNow"
-                @blur="submitNow"
-                @update:model-value="queueSubmit"
-              />
-            </div>
-            <div class="translator-col" />
-            <div class="translator-col" />
           </div>
         </div>
-        <div class="sign">made by kks :)</div>
+        <div class="sign">сделано kks :)</div>
         <q-dialog v-model="importDialogVisible" @hide="onDialogHide">
           <q-card class="import-dialog">
-            <q-card-section class="text-subtitle1">Import dictionary</q-card-section>
+            <q-card-section class="text-subtitle1">Импорт словаря</q-card-section>
             <q-card-actions align="around">
-              <q-btn flat no-caps label="Merge" color="primary" @click="confirmImport('merge')" />
-              <q-btn flat no-caps label="Replace" color="negative" @click="confirmImport('replace')" />
+              <q-btn
+                flat
+                no-caps
+                label="Объединить"
+                color="primary"
+                @click="confirmImport('merge')"
+              />
+              <q-btn
+                flat
+                no-caps
+                label="Заменить"
+                color="negative"
+                @click="confirmImport('replace')"
+              />
             </q-card-actions>
           </q-card>
         </q-dialog>
@@ -216,7 +222,6 @@ const targetLangName = computed(
   () =>
     languages.value.find((item) => item.language === targetLang.value)?.name ?? targetLang.value,
 );
-
 
 function exportJson(): void {
   const data = rows.value
@@ -440,9 +445,23 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="scss">
-.translator {
+.translator-wrap {
   max-width: 760px;
   margin: 24px auto 0;
+}
+
+.translator-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.action-btn {
+  border-radius: 8px;
+}
+
+.translator {
   padding: 20px 28px;
   background: #fff;
   border-radius: 16px;
@@ -543,18 +562,15 @@ onMounted(async () => {
   }
 }
 
-.translator-col--actions {
+.translator-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
-.export-btn {
-  color: rgba(0, 0, 0, 0.45);
-  transition: color 0.15s ease;
-
-  &:hover {
-    color: var(--q-primary);
-  }
+.action-btn {
+  border-radius: 8px;
 }
 
 .import-input {

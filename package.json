@@ -1,8 +1,8 @@
 {
   "name": "kkstranslator",
   "version": "0.0.1",
-  "description": "A Quasar Project",
-  "productName": "Translator by kks",
+  "description": "Переводчик-словарь",
+  "productName": "Переводчик от kks",
   "author": "Novoselov Ilya <inovoselov@corp.local>",
   "type": "module",
   "private": true,
