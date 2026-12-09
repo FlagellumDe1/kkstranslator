@@ -139,14 +139,19 @@
                   @blur="cancelEdit"
                 />
                 <q-spinner-dots v-else-if="row.status === 'pending'" size="20px" color="grey-6" />
-                <q-icon
+                <q-btn
                   v-else-if="row.status === 'error'"
-                  name="error_outline"
-                  size="20px"
+                  flat
+                  dense
+                  round
+                  size="sm"
+                  icon="error_outline"
                   color="negative"
+                  class="delete-btn"
+                  @click="retryTranslation(row)"
                 >
-                  <q-tooltip>Не удалось выполнить перевод</q-tooltip>
-                </q-icon>
+                  <q-tooltip>Не удалось выполнить перевод — нажмите, чтобы повторить</q-tooltip>
+                </q-btn>
                 <template v-else>
                   {{ row.translation }}
                   <q-btn
@@ -241,9 +246,11 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { useQuasar } from 'quasar';
 import { getLanguages, getPhonetics, translate, type TLanguage } from '@/api/translator';
 import { useTranslationsDb, type TTranslation } from '@/composables/useTranslationsDb';
 
+const $q = useQuasar();
 const { getAll, add, update, remove, clearAll, addMany } = useTranslationsDb();
 
 const languages = ref<TLanguage[]>([]);
@@ -382,8 +389,18 @@ async function requestTranslation(row: TTranslation): Promise<void> {
   } catch (e) {
     console.error(e);
     row.status = 'error';
+    $q.notify({
+      type: 'negative',
+      message:
+        'Не получилось перевести слово. Для работы переводчика необходимо подключение к впн, проверьте его',
+    });
   }
   await update({ ...row });
+}
+
+async function retryTranslation(row: TTranslation): Promise<void> {
+  row.status = 'pending';
+  await requestTranslation(row);
 }
 
 async function submit(): Promise<void> {
