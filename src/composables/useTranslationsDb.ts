@@ -10,6 +10,8 @@ export type TTranslation = {
   transcription: string;
   translation: string;
   status: TTranslationStatus;
+  transcriptionStatus: TTranslationStatus;
+  translationStatus: TTranslationStatus;
   createdAt: number;
 };
 
@@ -22,6 +24,20 @@ interface TTranslatorDb extends DBSchema {
 }
 
 let dbPromise: Promise<IDBPDatabase<TTranslatorDb>> | undefined;
+
+function normalizeRow(record: TTranslation): TTranslation {
+  if (record.transcriptionStatus !== undefined && record.translationStatus !== undefined) {
+    return record;
+  }
+  const legacyStatus = record.status;
+  return {
+    ...record,
+    transcriptionStatus:
+      record.transcriptionStatus ?? (legacyStatus === 'error' ? 'done' : legacyStatus),
+    translationStatus:
+      record.translationStatus ?? (legacyStatus === 'error' ? 'error' : legacyStatus),
+  };
+}
 
 function getDb(): Promise<IDBPDatabase<TTranslatorDb>> {
   dbPromise ??= openDB<TTranslatorDb>('kkstranslator', 1, {
@@ -39,7 +55,8 @@ function getDb(): Promise<IDBPDatabase<TTranslatorDb>> {
 export function useTranslationsDb() {
   const getAll = async (): Promise<TTranslation[]> => {
     const db = await getDb();
-    return db.getAllFromIndex('translations', 'by-createdAt');
+    const records = await db.getAllFromIndex('translations', 'by-createdAt');
+    return records.map(normalizeRow);
   };
 
   const add = async (record: TTranslation): Promise<TTranslation> => {

@@ -55,7 +55,10 @@ export async function getPhonetics(word: string): Promise<string> {
     const { data } = await dictionaryApi.get<TDictionaryEntry[]>(`/en/${encodeURIComponent(word)}`);
     const entry = data[0];
     return entry?.phonetic ?? entry?.phonetics?.find((item) => item.text)?.text ?? '';
-  } catch {
-    return '';
+  } catch (e) {
+    if (axios.isAxiosError(e) && e.response?.status === 404) {
+      return '';
+    }
+    throw e;
   }
 }

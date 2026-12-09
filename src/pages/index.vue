@@ -124,7 +124,25 @@
                 </template>
               </div>
               <div class="translator-col translator-col--transcription">
-                {{ row.transcription }}
+                <q-spinner-dots
+                  v-if="row.transcriptionStatus === 'pending'"
+                  size="20px"
+                  color="grey-6"
+                />
+                <q-btn
+                  v-else-if="row.transcriptionStatus === 'error'"
+                  flat
+                  dense
+                  round
+                  size="sm"
+                  icon="error_outline"
+                  color="negative"
+                  class="delete-btn"
+                  @click="retryField(row, 'transcription')"
+                >
+                  <q-tooltip>Не удалось получить транскрипцию — нажмите, чтобы повторить</q-tooltip>
+                </q-btn>
+                <template v-else>{{ row.transcription.length ? row.transcription : "-" }}</template>
               </div>
               <div class="translator-col translator-col--translation">
                 <q-input
@@ -138,9 +156,13 @@
                   @keydown.esc="cancelEdit"
                   @blur="cancelEdit"
                 />
-                <q-spinner-dots v-else-if="row.status === 'pending'" size="20px" color="grey-6" />
+                <q-spinner-dots
+                  v-else-if="row.translationStatus === 'pending'"
+                  size="20px"
+                  color="grey-6"
+                />
                 <q-btn
-                  v-else-if="row.status === 'error'"
+                  v-else-if="row.translationStatus === 'error'"
                   flat
                   dense
                   round
@@ -148,7 +170,7 @@
                   icon="error_outline"
                   color="negative"
                   class="delete-btn"
-                  @click="retryTranslation(row)"
+                  @click="retryField(row, 'translation')"
                 >
                   <q-tooltip>Не удалось выполнить перевод — нажмите, чтобы повторить</q-tooltip>
                 </q-btn>
@@ -248,7 +270,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { getLanguages, getPhonetics, translate, type TLanguage } from '@/api/translator';
-import { useTranslationsDb, type TTranslation } from '@/composables/useTranslationsDb';
+import { useTranslationsDb, type TTranslation, type TTranslationStatus } from '@/composables/useTranslationsDb';
 
 const $q = useQuasar();
 const { getAll, add, update, remove, clearAll, addMany } = useTranslationsDb();
@@ -271,6 +293,8 @@ type TDictionaryImportEntry = {
   transcription: string;
   translation: string;
 };
+
+type TTranslationField = 'transcription' | 'translation';
 
 const sourceLangName = computed(
   () =>
@@ -366,6 +390,8 @@ async function doImport(
       transcription: entry.transcription,
       translation: entry.translation,
       status: 'done',
+      transcriptionStatus: 'done',
+      translationStatus: 'done',
       createdAt: base + index,
     }));
     await addMany(records);
@@ -375,32 +401,71 @@ async function doImport(
   }
 }
 
-async function requestTranslation(row: TTranslation): Promise<void> {
-  const text = row.text;
+function deriveRowStatus(row: TTranslation): TTranslationStatus {
+  if (row.transcriptionStatus === 'pending' || row.translationStatus === 'pending') {
+    return 'pending';
+  }
+  if (row.transcriptionStatus === 'error' || row.translationStatus === 'error') {
+    return 'error';
+  }
+  return 'done';
+}
+
+async function persistRow(row: TTranslation): Promise<void> {
+  row.status = deriveRowStatus(row);
+  await update({ ...row });
+}
+
+async function runTranslation(row: TTranslation): Promise<void> {
   try {
-    const isEnglishSource = row.sourceLang.toUpperCase() === 'EN';
-    const [translation, transcription] = await Promise.all([
-      translate(text, row.sourceLang, row.targetLang),
-      isEnglishSource ? getPhonetics(text) : Promise.resolve(''),
-    ]);
-    row.translation = translation;
-    row.transcription = transcription;
-    row.status = 'done';
+    row.translation = await translate(row.text, row.sourceLang, row.targetLang);
+    row.translationStatus = 'done';
   } catch (e) {
     console.error(e);
-    row.status = 'error';
+    row.translationStatus = 'error';
     $q.notify({
       type: 'negative',
       message:
         'Не получилось перевести слово. Для работы переводчика необходимо подключение к впн, проверьте его',
     });
   }
-  await update({ ...row });
+  await persistRow(row);
 }
 
-async function retryTranslation(row: TTranslation): Promise<void> {
-  row.status = 'pending';
-  await requestTranslation(row);
+async function runTranscription(row: TTranslation): Promise<void> {
+  try {
+    row.transcription = await getPhonetics(row.text);
+    row.transcriptionStatus = 'done';
+  } catch (e) {
+    console.error(e);
+    row.transcriptionStatus = 'error';
+    $q.notify({
+      type: 'negative',
+      message: 'Не удалось получить транскрипцию. Проверьте подключение к интернету',
+    });
+  }
+  await persistRow(row);
+}
+
+function requestTranslation(row: TTranslation): void {
+  void runTranslation(row);
+  if (row.sourceLang.toUpperCase() === 'EN') {
+    void runTranscription(row);
+  } else {
+    row.transcription = '';
+    row.transcriptionStatus = 'done';
+    void persistRow(row);
+  }
+}
+
+function retryField(row: TTranslation, field: TTranslationField): void {
+  if (field === 'transcription') {
+    row.transcriptionStatus = 'pending';
+    void runTranscription(row);
+  } else {
+    row.translationStatus = 'pending';
+    void runTranslation(row);
+  }
 }
 
 async function submit(): Promise<void> {
@@ -417,11 +482,13 @@ async function submit(): Promise<void> {
     transcription: '',
     translation: '',
     status: 'pending',
+    transcriptionStatus: 'pending',
+    translationStatus: 'pending',
     createdAt: Date.now(),
   });
   rows.value.push(created);
   const row = rows.value[rows.value.length - 1] as TTranslation;
-  await requestTranslation(row);
+  requestTranslation(row);
 }
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -477,9 +544,11 @@ async function saveTextEdit(row: TTranslation): Promise<void> {
   row.text = text;
   row.transcription = '';
   row.translation = '';
+  row.transcriptionStatus = 'pending';
+  row.translationStatus = 'pending';
   row.status = 'pending';
   await update({ ...row });
-  await requestTranslation(row);
+  requestTranslation(row);
 }
 
 async function saveTranslationEdit(row: TTranslation): Promise<void> {

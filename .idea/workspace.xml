@@ -3,7 +3,8 @@
   <component name="ChangeListManager">
     <list default="true" id="7a1f39d1-7d0d-4c3b-97c1-ebdb7e22c459" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/quasar.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/quasar.config.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/api/translator.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/api/translator.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/composables/useTranslationsDb.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/composables/useTranslationsDb.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/pages/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/index.vue" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -22,20 +23,20 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
-    "javascript.preferred.runtime.type.id": "node",
-    "last_opened_file_path": "//wsl.localhost/Ubuntu/home/kks/projects/kkstranslator",
-    "nodejs_package_manager_path": "npm",
-    "ts.external.directory.path": "\\\\wsl.localhost\\Ubuntu\\home\\kks\\projects\\kkstranslator\\node_modules\\typescript\\lib"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
+    &quot;last_opened_file_path&quot;: &quot;//wsl.localhost/Ubuntu/home/kks/projects/kkstranslator&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;\\\\wsl.localhost\\Ubuntu\\home\\kks\\projects\\kkstranslator\\node_modules\\typescript\\lib&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -51,7 +52,8 @@
       <option name="presentableId" value="Default" />
       <updated>1796726401364</updated>
       <workItem from="1796726402543" duration="9785000" />
-      <workItem from="1796803177643" duration="2529000" />
+      <workItem from="1796803177643" duration="3150000" />
+      <workItem from="1796826457504" duration="973000" />
     </task>
     <servers />
   </component>
