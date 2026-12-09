@@ -13,6 +13,17 @@
             <q-btn
               outline
               no-caps
+              color="primary"
+              class="action-btn"
+              :disable="refetchAllPending"
+              @click="refetchAllEmpty"
+            >
+              Повторно найти все слова
+              <q-spinner-dots v-if="refetchAllPending" size="14px" class="q-ml-sm" />
+            </q-btn>
+            <q-btn
+              outline
+              no-caps
               color="negative"
               class="action-btn"
               @click="confirmClearDictionary"
@@ -121,6 +132,18 @@
                   >
                     <q-tooltip>Удалить слово</q-tooltip>
                   </q-btn>
+                  <q-btn
+                    v-if="row.status !== 'pending' && row.id !== undefined"
+                    flat
+                    dense
+                    round
+                    size="sm"
+                    icon="refresh"
+                    class="edit-btn delete-btn"
+                    @click="retryAllFields(row)"
+                  >
+                    <q-tooltip>Запросить перевод и транскрипцию заново</q-tooltip>
+                  </q-btn>
                 </template>
               </div>
               <div class="translator-col translator-col--transcription">
@@ -142,7 +165,7 @@
                 >
                   <q-tooltip>Не удалось получить транскрипцию — нажмите, чтобы повторить</q-tooltip>
                 </q-btn>
-                <template v-else>{{ row.transcription.length ? row.transcription : "-" }}</template>
+                <template v-else>{{ row.transcription.length ? row.transcription : '-' }}</template>
               </div>
               <div class="translator-col translator-col--translation">
                 <q-input
@@ -270,7 +293,11 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { getLanguages, getPhonetics, translate, type TLanguage } from '@/api/translator';
-import { useTranslationsDb, type TTranslation, type TTranslationStatus } from '@/composables/useTranslationsDb';
+import {
+  useTranslationsDb,
+  type TTranslation,
+  type TTranslationStatus,
+} from '@/composables/useTranslationsDb';
 
 const $q = useQuasar();
 const { getAll, add, update, remove, clearAll, addMany } = useTranslationsDb();
@@ -466,6 +493,50 @@ function retryField(row: TTranslation, field: TTranslationField): void {
     row.translationStatus = 'pending';
     void runTranslation(row);
   }
+}
+
+function retryAllFields(row: TTranslation): void {
+  row.translationStatus = 'pending';
+  if (row.sourceLang.toUpperCase() === 'EN') {
+    row.transcriptionStatus = 'pending';
+  }
+  requestTranslation(row);
+}
+
+const refetchAllPending = ref(false);
+
+async function refetchAllEmpty(): Promise<void> {
+  if (refetchAllPending.value) {
+    return;
+  }
+  const targets = rows.value.filter((row) => {
+    if (row.status === 'pending') {
+      return false;
+    }
+    const missingTranslation = row.translation.length === 0;
+    const missingTranscription =
+      row.sourceLang.toUpperCase() === 'EN' && row.transcription.length === 0;
+    return missingTranslation || missingTranscription;
+  });
+  if (targets.length === 0) {
+    return;
+  }
+  refetchAllPending.value = true;
+  await Promise.all(
+    targets.map(async (row) => {
+      const requests: Promise<void>[] = [];
+      if (row.translation.length === 0) {
+        row.translationStatus = 'pending';
+        requests.push(runTranslation(row));
+      }
+      if (row.sourceLang.toUpperCase() === 'EN' && row.transcription.length === 0) {
+        row.transcriptionStatus = 'pending';
+        requests.push(runTranscription(row));
+      }
+      await Promise.all(requests);
+    }),
+  );
+  refetchAllPending.value = false;
 }
 
 async function submit(): Promise<void> {

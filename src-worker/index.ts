@@ -6,10 +6,7 @@ type Env = {
 
 const DEEPL_API = 'https://api-free.deepl.com';
 const ALLOWED_PATHS = new Set(['/v3/languages', '/v2/translate']);
-const ALLOWED_ORIGINS = new Set([
-  'https://flagellumde1.github.io',
-  'http://localhost:9000',
-]);
+const ALLOWED_ORIGINS = new Set(['https://flagellumde1.github.io', 'http://localhost:9000']);
 
 function corsFor(request: Request): Record<string, string> | null {
   const origin = request.headers.get('Origin');
