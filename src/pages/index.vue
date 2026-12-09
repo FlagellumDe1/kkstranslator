@@ -38,6 +38,23 @@
               @change="onImportFileChange"
             />
           </div>
+          <div class="translator-search">
+            <q-input
+              v-model="searchQuery"
+              borderless
+              dense
+              clearable
+              hide-bottom-space
+              placeholder="Поиск слова…"
+              @update:model-value="queueSearch"
+              @keydown.enter.prevent="runSearch"
+              @clear="runSearch"
+            >
+              <template #prepend>
+                <q-icon name="search" size="18px" color="grey-6" />
+              </template>
+            </q-input>
+          </div>
           <div class="translator">
             <div class="translator-row translator-row--languages">
               <div class="translator-col">
@@ -91,24 +108,6 @@
               </div>
               <div class="translator-col" />
               <div class="translator-col" />
-            </div>
-
-            <div class="translator-search">
-              <q-input
-                v-model="searchQuery"
-                borderless
-                dense
-                clearable
-                hide-bottom-space
-                placeholder="Поиск слова…"
-                @update:model-value="queueSearch"
-                @keydown.enter.prevent="runSearch"
-                @clear="runSearch"
-              >
-                <template #prepend>
-                  <q-icon name="search" size="18px" color="grey-6" />
-                </template>
-              </q-input>
             </div>
 
             <div
@@ -274,6 +273,15 @@
           </div>
         </div>
         <div class="sign">made by kks :)</div>
+        <div class="word-counter">Слов: {{ wordCount }}</div>
+        <div class="list-nav">
+          <q-btn round size="sm" icon="arrow_upward" @click="scrollToStart">
+            <q-tooltip>В начало списка</q-tooltip>
+          </q-btn>
+          <q-btn round size="sm" icon="arrow_downward" @click="scrollToEnd">
+            <q-tooltip>В конец списка</q-tooltip>
+          </q-btn>
+        </div>
         <q-dialog v-model="importDialogVisible" @hide="onDialogHide">
           <q-card class="import-dialog">
             <q-card-section class="text-subtitle1">Импорт словаря</q-card-section>
@@ -363,6 +371,7 @@ const targetLangName = computed(
   () =>
     languages.value.find((item) => item.language === targetLang.value)?.name ?? targetLang.value,
 );
+const wordCount = computed(() => rows.value.length);
 
 function exportJson(): void {
   const data = rows.value
@@ -611,6 +620,20 @@ function scrollToRow(id: number): void {
   });
 }
 
+function scrollToStart(): void {
+  const first = rows.value[0];
+  if (first?.id !== undefined) {
+    scrollToRow(first.id);
+  }
+}
+
+function scrollToEnd(): void {
+  const last = rows.value[rows.value.length - 1];
+  if (last?.id !== undefined) {
+    scrollToRow(last.id);
+  }
+}
+
 function revealRow(id: number): void {
   if (highlightTimer !== null) {
     clearTimeout(highlightTimer);
@@ -830,10 +853,17 @@ onMounted(async () => {
 }
 
 .translator-search {
-  padding: 4px 12px 10px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-  margin: 0 -12px 4px;
-  color: rgba(0, 0, 0, 0.6);
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  padding: 4px 12px;
+  margin-bottom: 10px;
+  background: #fff;
+  border: 1px solid rgba(25, 118, 210, 0.25);
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .translator-col {
