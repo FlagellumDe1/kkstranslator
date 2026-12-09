@@ -53,12 +53,30 @@
                 dense
                 round
                 size="sm"
+                icon="upload"
+                class="export-btn"
+                @click="triggerImport"
+              >
+                <q-tooltip>Import JSON</q-tooltip>
+              </q-btn>
+              <q-btn
+                flat
+                dense
+                round
+                size="sm"
                 icon="download"
                 class="export-btn"
                 @click="exportJson"
               >
                 <q-tooltip>Export JSON</q-tooltip>
               </q-btn>
+              <input
+                ref="fileInput"
+                type="file"
+                accept=".json,application/json"
+                class="import-input"
+                @change="onImportFileChange"
+              />
             </div>
           </div>
 
@@ -151,6 +169,15 @@
           </div>
         </div>
         <div class="sign">made by kks :)</div>
+        <q-dialog v-model="importDialogVisible" @hide="onDialogHide">
+          <q-card class="import-dialog">
+            <q-card-section class="text-subtitle1">Import dictionary</q-card-section>
+            <q-card-actions align="around">
+              <q-btn flat no-caps label="Merge" color="primary" @click="confirmImport('merge')" />
+              <q-btn flat no-caps label="Replace" color="negative" @click="confirmImport('replace')" />
+            </q-card-actions>
+          </q-card>
+        </q-dialog>
       </q-page>
     </q-page-container>
   </q-layout>
@@ -161,7 +188,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { getLanguages, getPhonetics, translate, type TLanguage } from '@/api/translator';
 import { useTranslationsDb, type TTranslation } from '@/composables/useTranslationsDb';
 
-const { getAll, add, update } = useTranslationsDb();
+const { getAll, add, update, clearAll, addMany } = useTranslationsDb();
 
 const languages = ref<TLanguage[]>([]);
 const sourceLang = ref('EN');
@@ -171,6 +198,15 @@ const draft = ref('');
 const rows = ref<TTranslation[]>([]);
 const editing = ref<{ id: number; field: 'text' | 'translation' } | null>(null);
 const editDraft = ref('');
+const fileInput = ref<HTMLInputElement | null>(null);
+const importDialogVisible = ref(false);
+const pendingImport = ref<TDictionaryImportEntry[] | null>(null);
+
+type TDictionaryImportEntry = {
+  word: string;
+  transcription: string;
+  translation: string;
+};
 
 const sourceLangName = computed(
   () =>
@@ -197,6 +233,83 @@ function exportJson(): void {
   link.download = 'dictionary.json';
   link.click();
   URL.revokeObjectURL(url);
+}
+
+function triggerImport(): void {
+  fileInput.value?.click();
+}
+
+function isValidImportData(data: unknown): data is TDictionaryImportEntry[] {
+  return (
+    Array.isArray(data) &&
+    data.length > 0 &&
+    data.every(
+      (entry) =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        typeof (entry as Record<string, unknown>).word === 'string' &&
+        typeof (entry as Record<string, unknown>).transcription === 'string' &&
+        typeof (entry as Record<string, unknown>).translation === 'string',
+    )
+  );
+}
+
+async function onImportFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) {
+    return;
+  }
+  try {
+    const data: unknown = JSON.parse(await file.text());
+    if (!isValidImportData(data)) {
+      throw new Error('Invalid dictionary file');
+    }
+    pendingImport.value = data;
+    importDialogVisible.value = true;
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function onDialogHide(): void {
+  pendingImport.value = null;
+}
+
+function confirmImport(mode: 'merge' | 'replace'): void {
+  const entries = pendingImport.value;
+  pendingImport.value = null;
+  importDialogVisible.value = false;
+  if (entries === null) {
+    return;
+  }
+  void doImport(entries, mode);
+}
+
+async function doImport(
+  entries: TDictionaryImportEntry[],
+  mode: 'merge' | 'replace',
+): Promise<void> {
+  try {
+    if (mode === 'replace') {
+      await clearAll();
+    }
+    const base = Date.now();
+    const records: TTranslation[] = entries.map((entry, index) => ({
+      text: entry.word,
+      sourceLang: sourceLang.value,
+      targetLang: targetLang.value,
+      transcription: entry.transcription,
+      translation: entry.translation,
+      status: 'done',
+      createdAt: base + index,
+    }));
+    await addMany(records);
+    rows.value = await getAll();
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 async function requestTranslation(row: TTranslation): Promise<void> {
@@ -442,5 +555,13 @@ onMounted(async () => {
   &:hover {
     color: var(--q-primary);
   }
+}
+
+.import-input {
+  display: none;
+}
+
+.import-dialog {
+  min-width: 280px;
 }
 </style>

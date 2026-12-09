@@ -53,9 +53,29 @@ export function useTranslationsDb() {
     await db.put('translations', record);
   };
 
+  const clearAll = async (): Promise<void> => {
+    const db = await getDb();
+    await db.clear('translations');
+  };
+
+  const addMany = async (records: TTranslation[]): Promise<TTranslation[]> => {
+    const db = await getDb();
+    const tx = db.transaction('translations', 'readwrite');
+    const store = tx.objectStore('translations');
+    const stored: TTranslation[] = [];
+    for (const record of records) {
+      const id = await store.add(record);
+      stored.push({ ...record, id });
+    }
+    await tx.done;
+    return stored;
+  };
+
   return {
     getAll,
     add,
     update,
+    clearAll,
+    addMany,
   };
 }
