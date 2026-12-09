@@ -93,7 +93,13 @@
               <div class="translator-col" />
             </div>
 
-            <div v-for="row in rows" :key="row.id" class="translator-row">
+            <div
+              v-for="row in rows"
+              :key="row.id"
+              class="translator-row"
+              :class="{ 'translator-row--highlight': row.id === highlightId }"
+              :data-row-id="row.id"
+            >
               <div class="translator-col">
                 <q-input
                   v-if="isEditing(row, 'text')"
@@ -310,6 +316,8 @@ const draft = ref('');
 const rows = ref<TTranslation[]>([]);
 const editing = ref<{ id: number; field: 'text' | 'translation' } | null>(null);
 const editDraft = ref('');
+const highlightId = ref<number | null>(null);
+let highlightTimer: ReturnType<typeof setTimeout> | null = null;
 const fileInput = ref<HTMLInputElement | null>(null);
 const importDialogVisible = ref(false);
 const clearDialogVisible = ref(false);
@@ -546,6 +554,12 @@ async function submit(): Promise<void> {
   }
   draft.value = '';
 
+  const existing = rows.value.find((row) => row.text.toLowerCase() === text.toLowerCase());
+  if (existing !== undefined && existing.id !== undefined) {
+    revealRow(existing.id);
+    return;
+  }
+
   const created = await add({
     text,
     sourceLang: sourceLang.value,
@@ -560,6 +574,22 @@ async function submit(): Promise<void> {
   rows.value.push(created);
   const row = rows.value[rows.value.length - 1] as TTranslation;
   requestTranslation(row);
+}
+
+function revealRow(id: number): void {
+  if (highlightTimer !== null) {
+    clearTimeout(highlightTimer);
+  }
+  highlightId.value = id;
+  void nextTick(() => {
+    document
+      .querySelector(`[data-row-id="${id}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  highlightTimer = setTimeout(() => {
+    highlightId.value = null;
+    highlightTimer = null;
+  }, 1000);
 }
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -666,6 +696,10 @@ onUnmounted(() => {
     clearTimeout(debounceTimer);
     debounceTimer = null;
   }
+  if (highlightTimer !== null) {
+    clearTimeout(highlightTimer);
+    highlightTimer = null;
+  }
 });
 
 onMounted(async () => {
@@ -727,6 +761,10 @@ onMounted(async () => {
   &:last-child {
     border-bottom: none;
   }
+}
+
+.translator-row--highlight {
+  background-color: rgba(255, 196, 0, 0.35);
 }
 
 .translator-col {

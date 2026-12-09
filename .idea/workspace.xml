@@ -2,6 +2,7 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="7a1f39d1-7d0d-4c3b-97c1-ebdb7e22c459" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/pages/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/index.vue" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -50,7 +51,7 @@
       <updated>1796726401364</updated>
       <workItem from="1796726402543" duration="9785000" />
       <workItem from="1796803177643" duration="3150000" />
-      <workItem from="1796826457504" duration="2025000" />
+      <workItem from="1796826457504" duration="3029000" />
     </task>
     <servers />
   </component>
