@@ -3,10 +3,7 @@
   <component name="ChangeListManager">
     <list default="true" id="7a1f39d1-7d0d-4c3b-97c1-ebdb7e22c459" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/quasar.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/quasar.config.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/[...path].vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/[...path].vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/composables/useTranslationsDb.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/composables/useTranslationsDb.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/pages/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/index.vue" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -54,7 +51,7 @@
       <option name="presentableId" value="Default" />
       <updated>1796726401364</updated>
       <workItem from="1796726402543" duration="9785000" />
-      <workItem from="1796803177643" duration="1544000" />
+      <workItem from="1796803177643" duration="1873000" />
     </task>
     <servers />
   </component>

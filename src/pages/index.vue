@@ -10,6 +10,15 @@
             <q-btn outline no-caps color="primary" class="action-btn" @click="exportJson">
               Экспорт
             </q-btn>
+            <q-btn
+              outline
+              no-caps
+              color="negative"
+              class="action-btn"
+              @click="confirmClearDictionary"
+            >
+              Удалить словарь
+            </q-btn>
             <input
               ref="fileInput"
               type="file"
@@ -95,10 +104,22 @@
                     round
                     size="sm"
                     icon="edit"
-                    class="edit-btn"
+                    class="edit-btn delete-btn"
                     @click="startEdit(row, 'text')"
                   >
                     <q-tooltip>Изменить слово</q-tooltip>
+                  </q-btn>
+                  <q-btn
+                    v-if="canDelete(row)"
+                    flat
+                    dense
+                    round
+                    size="sm"
+                    icon="delete"
+                    class="edit-btn delete-btn"
+                    @click="removeWord(row)"
+                  >
+                    <q-tooltip>Удалить слово</q-tooltip>
                   </q-btn>
                 </template>
               </div>
@@ -135,10 +156,22 @@
                     round
                     size="sm"
                     icon="edit"
-                    class="edit-btn"
+                    class="edit-btn delete-btn"
                     @click="startEdit(row, 'translation')"
                   >
                     <q-tooltip>Изменить перевод</q-tooltip>
+                  </q-btn>
+                  <q-btn
+                    v-if="canDelete(row)"
+                    flat
+                    dense
+                    round
+                    size="sm"
+                    icon="delete"
+                    class="edit-btn delete-btn"
+                    @click="removeWord(row)"
+                  >
+                    <q-tooltip>Удалить слово</q-tooltip>
                   </q-btn>
                 </template>
               </div>
@@ -151,6 +184,7 @@
                   borderless
                   dense
                   hide-bottom-space
+                  maxlength="20"
                   placeholder="Введите слово…"
                   @keydown.enter.prevent="submitNow"
                   @blur="submitNow"
@@ -162,7 +196,7 @@
             </div>
           </div>
         </div>
-        <div class="sign">сделано kks :)</div>
+        <div class="sign">made by kks :)</div>
         <q-dialog v-model="importDialogVisible" @hide="onDialogHide">
           <q-card class="import-dialog">
             <q-card-section class="text-subtitle1">Импорт словаря</q-card-section>
@@ -184,6 +218,22 @@
             </q-card-actions>
           </q-card>
         </q-dialog>
+        <q-dialog v-model="clearDialogVisible">
+          <q-card class="import-dialog">
+            <q-card-section class="text-subtitle1">Удалить весь словарь?</q-card-section>
+            <q-card-actions align="around">
+              <q-btn flat no-caps label="Отмена" color="primary" v-close-popup />
+              <q-btn
+                flat
+                no-caps
+                label="Удалить"
+                color="negative"
+                v-close-popup
+                @click="doClearDictionary"
+              />
+            </q-card-actions>
+          </q-card>
+        </q-dialog>
       </q-page>
     </q-page-container>
   </q-layout>
@@ -194,7 +244,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { getLanguages, getPhonetics, translate, type TLanguage } from '@/api/translator';
 import { useTranslationsDb, type TTranslation } from '@/composables/useTranslationsDb';
 
-const { getAll, add, update, clearAll, addMany } = useTranslationsDb();
+const { getAll, add, update, remove, clearAll, addMany } = useTranslationsDb();
 
 const languages = ref<TLanguage[]>([]);
 const sourceLang = ref('EN');
@@ -206,6 +256,7 @@ const editing = ref<{ id: number; field: 'text' | 'translation' } | null>(null);
 const editDraft = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
 const importDialogVisible = ref(false);
+const clearDialogVisible = ref(false);
 const pendingImport = ref<TDictionaryImportEntry[] | null>(null);
 
 type TDictionaryImportEntry = {
@@ -423,6 +474,36 @@ async function saveTranslationEdit(row: TTranslation): Promise<void> {
   await update({ ...row });
 }
 
+function canDelete(row: TTranslation): boolean {
+  return row.id !== undefined && row.status !== 'pending';
+}
+
+async function removeWord(row: TTranslation): Promise<void> {
+  if (!canDelete(row)) {
+    return;
+  }
+  try {
+    await remove(row.id as number);
+    rows.value = rows.value.filter((item) => item.id !== row.id);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function confirmClearDictionary(): void {
+  clearDialogVisible.value = true;
+}
+
+async function doClearDictionary(): Promise<void> {
+  clearDialogVisible.value = false;
+  try {
+    await clearAll();
+    rows.value = [];
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 onUnmounted(() => {
   if (debounceTimer !== null) {
     clearTimeout(debounceTimer);
@@ -497,6 +578,7 @@ onMounted(async () => {
   font-size: 16px;
   line-height: 1.5;
   padding: 4px 16px;
+  height: 100%;
 
   &:first-child {
     padding-left: 0;
@@ -520,6 +602,10 @@ onMounted(async () => {
   &:hover {
     color: var(--q-primary);
   }
+}
+
+.delete-btn:hover {
+  color: var(--q-negative);
 }
 
 .translator-row:hover .edit-btn {
@@ -560,17 +646,6 @@ onMounted(async () => {
     flex: 1;
     min-width: 0;
   }
-}
-
-.translator-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.action-btn {
-  border-radius: 8px;
 }
 
 .import-input {

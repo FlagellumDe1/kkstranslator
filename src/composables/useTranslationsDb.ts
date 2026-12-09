@@ -53,6 +53,11 @@ export function useTranslationsDb() {
     await db.put('translations', record);
   };
 
+  const remove = async (id: number): Promise<void> => {
+    const db = await getDb();
+    await db.delete('translations', id);
+  };
+
   const clearAll = async (): Promise<void> => {
     const db = await getDb();
     await db.clear('translations');
@@ -75,6 +80,7 @@ export function useTranslationsDb() {
     getAll,
     add,
     update,
+    remove,
     clearAll,
     addMany,
   };
