@@ -576,7 +576,7 @@ function queueSubmit(): void {
   if (debounceTimer !== null) {
     clearTimeout(debounceTimer);
   }
-  debounceTimer = setTimeout(submitNow, 1000);
+  debounceTimer = setTimeout(submitNow, 4000);
 }
 
 function isEditing(row: TTranslation, field: 'text' | 'translation'): boolean {
