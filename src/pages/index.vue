@@ -93,11 +93,32 @@
               <div class="translator-col" />
             </div>
 
+            <div class="translator-search">
+              <q-input
+                v-model="searchQuery"
+                borderless
+                dense
+                clearable
+                hide-bottom-space
+                placeholder="Поиск слова…"
+                @update:model-value="queueSearch"
+                @keydown.enter.prevent="runSearch"
+                @clear="runSearch"
+              >
+                <template #prepend>
+                  <q-icon name="search" size="18px" color="grey-6" />
+                </template>
+              </q-input>
+            </div>
+
             <div
               v-for="row in rows"
               :key="row.id"
               class="translator-row"
-              :class="{ 'translator-row--highlight': row.id === highlightId }"
+              :class="{
+                'translator-row--highlight':
+                  row.id === highlightId || (row.id !== undefined && searchMatches.has(row.id)),
+              }"
               :data-row-id="row.id"
             >
               <div class="translator-col">
@@ -318,6 +339,9 @@ const editing = ref<{ id: number; field: 'text' | 'translation' } | null>(null);
 const editDraft = ref('');
 const highlightId = ref<number | null>(null);
 let highlightTimer: ReturnType<typeof setTimeout> | null = null;
+const searchQuery = ref('');
+const searchMatches = ref<Set<number>>(new Set());
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const fileInput = ref<HTMLInputElement | null>(null);
 const importDialogVisible = ref(false);
 const clearDialogVisible = ref(false);
@@ -431,6 +455,9 @@ async function doImport(
     }));
     await addMany(records);
     rows.value = await getAll();
+    if (searchQuery.value.trim()) {
+      runSearch();
+    }
   } catch (e) {
     console.error(e);
   }
@@ -576,20 +603,51 @@ async function submit(): Promise<void> {
   requestTranslation(row);
 }
 
-function revealRow(id: number): void {
-  if (highlightTimer !== null) {
-    clearTimeout(highlightTimer);
-  }
-  highlightId.value = id;
+function scrollToRow(id: number): void {
   void nextTick(() => {
     document
       .querySelector(`[data-row-id="${id}"]`)
       ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
+}
+
+function revealRow(id: number): void {
+  if (highlightTimer !== null) {
+    clearTimeout(highlightTimer);
+  }
+  highlightId.value = id;
+  scrollToRow(id);
   highlightTimer = setTimeout(() => {
     highlightId.value = null;
     highlightTimer = null;
   }, 1000);
+}
+
+function runSearch(): void {
+  if (searchTimer !== null) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
+  const query = searchQuery.value.trim().toLowerCase();
+  if (!query) {
+    searchMatches.value = new Set();
+    return;
+  }
+  const matches = rows.value
+    .filter((row) => row.text.toLowerCase().includes(query))
+    .map((row) => row.id)
+    .filter((id): id is number => id !== undefined);
+  searchMatches.value = new Set(matches);
+  if (matches.length > 0) {
+    scrollToRow(matches[0] as number);
+  }
+}
+
+function queueSearch(): void {
+  if (searchTimer !== null) {
+    clearTimeout(searchTimer);
+  }
+  searchTimer = setTimeout(runSearch, 300);
 }
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -700,6 +758,10 @@ onUnmounted(() => {
     clearTimeout(highlightTimer);
     highlightTimer = null;
   }
+  if (searchTimer !== null) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
 });
 
 onMounted(async () => {
@@ -765,6 +827,13 @@ onMounted(async () => {
 
 .translator-row--highlight {
   background-color: rgba(255, 196, 0, 0.35);
+}
+
+.translator-search {
+  padding: 4px 12px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  margin: 0 -12px 4px;
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .translator-col {
