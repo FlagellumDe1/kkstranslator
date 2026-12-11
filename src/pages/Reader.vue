@@ -316,6 +316,7 @@
   }
 
   .document-viewer {
+    width: 60%;
     height: calc(100vh - 175px);
     overflow: auto;
     background: #525659;
