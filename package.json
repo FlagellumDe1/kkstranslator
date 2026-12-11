@@ -21,6 +21,7 @@
     "idb": "^8.0.4",
     "quasar": "^2.36.0",
     "vue": "^3.5.22",
+    "vue-pdf-embed": "^2.1.7",
     "vue-router": "^5.0.6"
   },
   "devDependencies": {
