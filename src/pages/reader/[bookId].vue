@@ -227,6 +227,32 @@ let dragRaf = 0;
 
 let resizeObserver: ResizeObserver | null = null;
 
+function readerStateKey(part: string): string {
+  return `kkstranslator:reader:${part}:${bookId.value}`;
+}
+
+function readStoredNumber(key: string): number | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) {
+      return null;
+    }
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
+function storeNumber(key: string, value: number): void {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 const zoomPercent = computed(() => Math.round(zoom.value * 100));
 const pageWidth = computed(() => Math.max(1, Math.round(baseWidth.value * zoom.value)));
 const WASM_URL = `${import.meta.env.BASE_URL}pdfjs/wasm/`;
@@ -253,6 +279,12 @@ function revokePdf(): void {
 
 function onPdfLoaded(doc: { numPages: number }): void {
   numPages.value = doc.numPages;
+  const stored = readStoredNumber(readerStateKey('page'));
+  if (stored !== null) {
+    const clamped = Math.min(Math.max(Math.round(stored), 1), doc.numPages);
+    currentPage.value = clamped;
+    pageInput.value = clamped;
+  }
 }
 
 function onLoadFailed(e: Error): void {
@@ -280,6 +312,7 @@ function goToPage(page: number): void {
   const clamped = Math.min(Math.max(page, 1), Math.max(numPages.value, 1));
   currentPage.value = clamped;
   pageInput.value = clamped;
+  storeNumber(readerStateKey('page'), clamped);
 }
 
 function submitPageInput(): void {
@@ -288,14 +321,17 @@ function submitPageInput(): void {
 
 function zoomIn(): void {
   zoom.value = Math.min(zoom.value + ZOOM_STEP, MAX_ZOOM);
+  storeNumber(readerStateKey('zoom'), zoom.value);
 }
 
 function zoomOut(): void {
   zoom.value = Math.max(zoom.value - ZOOM_STEP, MIN_ZOOM);
+  storeNumber(readerStateKey('zoom'), zoom.value);
 }
 
 function resetZoom(): void {
   zoom.value = 1;
+  storeNumber(readerStateKey('zoom'), zoom.value);
 }
 
 function onSplitterDown(event: MouseEvent): void {
@@ -339,6 +375,7 @@ function onSplitterUp(): void {
     dragRaf = 0;
   }
   containerRect = null;
+  storeNumber(readerStateKey('split'), dictionaryWidth.value);
 }
 
 watch(pdfSource, (value) => {
@@ -375,6 +412,14 @@ async function loadBook(): Promise<void> {
 }
 
 onMounted(() => {
+  const storedSplit = readStoredNumber(readerStateKey('split'));
+  if (storedSplit !== null) {
+    dictionaryWidth.value = Math.max(storedSplit, MIN_DICTIONARY_WIDTH);
+  }
+  const storedZoom = readStoredNumber(readerStateKey('zoom'));
+  if (storedZoom !== null) {
+    zoom.value = Math.min(Math.max(storedZoom, MIN_ZOOM), MAX_ZOOM);
+  }
   resizeObserver = new ResizeObserver((entries) => {
     const entry = entries[0];
     if (entry) {
