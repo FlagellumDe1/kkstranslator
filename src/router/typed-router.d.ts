@@ -45,11 +45,18 @@ declare module 'vue-router/auto-routes' {
       { path: ParamValue<false> },
       | never
     >,
-    '/Reader': RouteRecordInfo<
-      '/Reader',
-      '/Reader',
-      Record<never, never>,
-      Record<never, never>,
+    '/dictionary/[bookId]': RouteRecordInfo<
+      '/dictionary/[bookId]',
+      '/dictionary/:bookId',
+      { bookId: ParamValue<true> },
+      { bookId: ParamValue<false> },
+      | never
+    >,
+    '/reader/[bookId]': RouteRecordInfo<
+      '/reader/[bookId]',
+      '/reader/:bookId',
+      { bookId: ParamValue<true> },
+      { bookId: ParamValue<false> },
       | never
     >,
   }
@@ -81,13 +88,21 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | 'path'
     }
-    'src/pages/Reader.vue': {
+    'src/pages/dictionary/[bookId].vue': {
       routes:
-        | '/Reader'
+        | '/dictionary/[bookId]'
       views:
         | never
       pathParamNames:
+        | 'bookId'
+    }
+    'src/pages/reader/[bookId].vue': {
+      routes:
+        | '/reader/[bookId]'
+      views:
         | never
+      pathParamNames:
+        | 'bookId'
     }
   }
 

@@ -1,9 +1,11 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { LEGACY_BOOK_ID } from '@/composables/useDocumentDb';
 
 export type TTranslationStatus = 'pending' | 'done' | 'error';
 
 export type TTranslation = {
   id?: number;
+  bookId: string;
   text: string;
   sourceLang: string;
   targetLang: string;
@@ -19,7 +21,7 @@ interface TTranslatorDb extends DBSchema {
   translations: {
     key: number;
     value: TTranslation;
-    indexes: { 'by-createdAt': number };
+    indexes: { 'by-createdAt': number; 'by-book': string };
   };
 }
 
@@ -40,23 +42,38 @@ function normalizeRow(record: TTranslation): TTranslation {
 }
 
 function getDb(): Promise<IDBPDatabase<TTranslatorDb>> {
-  dbPromise ??= openDB<TTranslatorDb>('kkstranslator', 1, {
-    upgrade(db) {
-      const store = db.createObjectStore('translations', {
-        keyPath: 'id',
-        autoIncrement: true,
-      });
-      store.createIndex('by-createdAt', 'createdAt');
+  dbPromise ??= openDB<TTranslatorDb>('kkstranslator', 2, {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- idb keeps the transaction open for async upgrades
+    async upgrade(db, oldVersion, _newVersion, transaction) {
+      if (oldVersion < 1) {
+        const store = db.createObjectStore('translations', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        store.createIndex('by-createdAt', 'createdAt');
+        store.createIndex('by-book', 'bookId');
+        return;
+      }
+      const store = transaction.objectStore('translations');
+      store.createIndex('by-book', 'bookId');
+      let cursor = await store.openCursor();
+      while (cursor) {
+        const record = cursor.value as TTranslation & { bookId?: string };
+        if (record.bookId === undefined) {
+          await cursor.update({ ...record, bookId: LEGACY_BOOK_ID });
+        }
+        cursor = await cursor.continue();
+      }
     },
   });
   return dbPromise;
 }
 
 export function useTranslationsDb() {
-  const getAll = async (): Promise<TTranslation[]> => {
+  const getAll = async (bookId: string): Promise<TTranslation[]> => {
     const db = await getDb();
-    const records = await db.getAllFromIndex('translations', 'by-createdAt');
-    return records.map(normalizeRow);
+    const records = await db.getAllFromIndex('translations', 'by-book', bookId);
+    return records.sort((a, b) => a.createdAt - b.createdAt).map(normalizeRow);
   };
 
   const add = async (record: TTranslation): Promise<TTranslation> => {
@@ -75,9 +92,13 @@ export function useTranslationsDb() {
     await db.delete('translations', id);
   };
 
-  const clearAll = async (): Promise<void> => {
+  const removeByBook = async (bookId: string): Promise<void> => {
     const db = await getDb();
-    await db.clear('translations');
+    const keys = await db.getAllKeysFromIndex('translations', 'by-book', bookId);
+    const tx = db.transaction('translations', 'readwrite');
+    const store = tx.objectStore('translations');
+    await Promise.all(keys.map((key) => store.delete(key)));
+    await tx.done;
   };
 
   const addMany = async (records: TTranslation[]): Promise<TTranslation[]> => {
@@ -98,7 +119,7 @@ export function useTranslationsDb() {
     add,
     update,
     remove,
-    clearAll,
+    removeByBook,
     addMany,
   };
 }
