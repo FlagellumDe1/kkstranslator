@@ -25,9 +25,11 @@
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;refactor&quot;,
     &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
     &quot;last_opened_file_path&quot;: &quot;//wsl.localhost/Ubuntu/home/kks/projects/kkstranslator&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
     &quot;ts.external.directory.path&quot;: &quot;\\\\wsl.localhost\\Ubuntu\\home\\kks\\projects\\kkstranslator\\node_modules\\typescript\\lib&quot;
   }
@@ -48,7 +50,9 @@
       <updated>1796726401364</updated>
       <workItem from="1796726402543" duration="9785000" />
       <workItem from="1796803177643" duration="3150000" />
-      <workItem from="1796826457504" duration="3340000" />
+      <workItem from="1796826457504" duration="4712000" />
+      <workItem from="1796999240252" duration="5247000" />
+      <workItem from="1797102827041" duration="1857000" />
     </task>
     <servers />
   </component>
