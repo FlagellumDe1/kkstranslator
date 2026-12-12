@@ -97,6 +97,18 @@
           @mousedown.prevent="onSplitterDown"
         />
         <div class="reader-dictionary" :style="{ width: `${dictionaryWidth}px` }">
+          <div class="dictionary-scope">
+            <q-btn-toggle
+              v-model="pageScope"
+              dense
+              no-caps
+              unelevated
+              toggle-color="primary"
+              color="grey-3"
+              text-color="grey-8"
+              :options="scopeOptions"
+            />
+          </div>
           <div class="translator-search">
             <q-input
               v-model="searchQuery"
@@ -115,7 +127,7 @@
             </q-input>
           </div>
           <DictionaryTable
-            :rows="dictionaryRows"
+            :rows="visibleRows"
             :highlight-id="highlightId"
             :search-matches="searchMatches"
             class="reader-dictionary-table"
@@ -157,7 +169,7 @@ import { useRoute, useRouter } from 'vue-router';
 import VuePdfEmbed from 'vue-pdf-embed';
 import DictionaryTable from '@/components/DictionaryTable.vue';
 import { useDocumentDb } from '@/composables/useDocumentDb';
-import { useDictionary } from '@/composables/useDictionary';
+import { useDictionary, type TDictionaryPageScope } from '@/composables/useDictionary';
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
@@ -169,8 +181,22 @@ const router = useRouter();
 const bookId = computed(() => String(route.params.bookId));
 
 const { get } = useDocumentDb();
+
+const viewerEl = ref<HTMLElement | null>(null);
+const contentEl = ref<HTMLElement | null>(null);
+const pdfSource = ref<string | null>(null);
+const bookName = ref<string | null>(null);
+
+const numPages = ref(0);
+const currentPage = ref(1);
+const pageInput = ref(1);
+const zoom = ref(1);
+const baseWidth = ref(600);
+const pendingScrollRatio = ref<number | null>(null);
+
 const {
-  rows: dictionaryRows,
+  visibleRows,
+  pageScope,
   draft,
   submitNow,
   queueSubmit,
@@ -184,19 +210,12 @@ const {
   saveTextEdit,
   saveTranslationEdit,
   removeWord,
-} = useDictionary(bookId);
+} = useDictionary(bookId, { page: () => currentPage.value });
 
-const viewerEl = ref<HTMLElement | null>(null);
-const contentEl = ref<HTMLElement | null>(null);
-const pdfSource = ref<string | null>(null);
-const bookName = ref<string | null>(null);
-
-const numPages = ref(0);
-const currentPage = ref(1);
-const pageInput = ref(1);
-const zoom = ref(1);
-const baseWidth = ref(600);
-const pendingScrollRatio = ref<number | null>(null);
+const scopeOptions = computed<{ label: string; value: TDictionaryPageScope }[]>(() => [
+  { label: 'Все', value: 'all' },
+  { label: `Стр. ${currentPage.value}`, value: 'page' },
+]);
 
 const MIN_DICTIONARY_WIDTH = 240;
 const MIN_VIEWER_WIDTH = 320;
@@ -461,6 +480,10 @@ onUnmounted(() => {
   flex-shrink: 0;
   max-height: calc(100vh - 175px);
   overflow-y: auto;
+}
+
+.dictionary-scope {
+  margin-bottom: 8px;
 }
 
 .translator-search {

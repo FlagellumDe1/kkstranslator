@@ -6,6 +6,7 @@ export type TTranslationStatus = 'pending' | 'done' | 'error';
 export type TTranslation = {
   id?: number;
   bookId: string;
+  page: number | null;
   text: string;
   sourceLang: string;
   targetLang: string;
@@ -42,7 +43,7 @@ function normalizeRow(record: TTranslation): TTranslation {
 }
 
 function getDb(): Promise<IDBPDatabase<TTranslatorDb>> {
-  dbPromise ??= openDB<TTranslatorDb>('kkstranslator', 2, {
+  dbPromise ??= openDB<TTranslatorDb>('kkstranslator', 3, {
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- idb keeps the transaction open for async upgrades
     async upgrade(db, oldVersion, _newVersion, transaction) {
       if (oldVersion < 1) {
@@ -54,13 +55,24 @@ function getDb(): Promise<IDBPDatabase<TTranslatorDb>> {
         store.createIndex('by-book', 'bookId');
         return;
       }
+      if (oldVersion < 2) {
+        const store = transaction.objectStore('translations');
+        store.createIndex('by-book', 'bookId');
+        let cursor = await store.openCursor();
+        while (cursor) {
+          const record = cursor.value as TTranslation & { bookId?: string };
+          if (record.bookId === undefined) {
+            await cursor.update({ ...record, bookId: LEGACY_BOOK_ID });
+          }
+          cursor = await cursor.continue();
+        }
+      }
       const store = transaction.objectStore('translations');
-      store.createIndex('by-book', 'bookId');
       let cursor = await store.openCursor();
       while (cursor) {
-        const record = cursor.value as TTranslation & { bookId?: string };
-        if (record.bookId === undefined) {
-          await cursor.update({ ...record, bookId: LEGACY_BOOK_ID });
+        const record = cursor.value as TTranslation & { page?: number | null };
+        if (record.page === undefined) {
+          await cursor.update({ ...record, page: null });
         }
         cursor = await cursor.continue();
       }

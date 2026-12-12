@@ -249,6 +249,7 @@ type TDictionaryImportEntry = {
   word: string;
   transcription: string;
   translation: string;
+  page?: unknown;
 };
 
 const sourceLangName = computed(
@@ -268,6 +269,7 @@ function exportJson(): void {
       word: row.text,
       transcription: row.transcription,
       translation: row.translation,
+      page: row.page,
     }));
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -341,6 +343,7 @@ async function doImport(
     const base = Date.now();
     const records: TTranslation[] = entries.map((entry, index) => ({
       bookId: props.bookId,
+      page: typeof entry.page === 'number' ? entry.page : null,
       text: entry.word,
       sourceLang: sourceLang.value,
       targetLang: targetLang.value,

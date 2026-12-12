@@ -9,8 +9,11 @@ import {
 
 export type TTranslationField = 'transcription' | 'translation';
 
+export type TDictionaryPageScope = 'all' | 'page';
+
 type TUseDictionaryOptions = {
   onExistingWord?: (id: number) => void;
+  page?: () => number | null;
 };
 
 export function useDictionary(
@@ -18,10 +21,18 @@ export function useDictionary(
   options: TUseDictionaryOptions = {},
 ) {
   const currentBookId = computed(() => (typeof bookId === 'string' ? bookId : bookId.value));
+  const currentPage = computed(() => options.page?.() ?? null);
   const $q = useQuasar();
   const { getAll, add, update, remove } = useTranslationsDb();
 
   const rows = ref<TTranslation[]>([]);
+  const pageScope = ref<TDictionaryPageScope>('all');
+  const visibleRows = computed(() => {
+    if (pageScope.value !== 'page' || currentPage.value === null) {
+      return rows.value;
+    }
+    return rows.value.filter((row) => row.page === currentPage.value);
+  });
   const languages = ref<TLanguage[]>([]);
   const sourceLang = ref('EN');
   const targetLang = ref('RU');
@@ -182,7 +193,10 @@ export function useDictionary(
     }
     draft.value = '';
 
-    const existing = rows.value.find((row) => row.text.toLowerCase() === text.toLowerCase());
+    const page = currentPage.value;
+    const existing = rows.value.find(
+      (row) => row.page === page && row.text.toLowerCase() === text.toLowerCase(),
+    );
     if (existing !== undefined && existing.id !== undefined) {
       (options.onExistingWord ?? revealRow)(existing.id);
       return;
@@ -190,6 +204,7 @@ export function useDictionary(
 
     const created = await add({
       bookId: currentBookId.value,
+      page,
       text,
       sourceLang: sourceLang.value,
       targetLang: targetLang.value,
@@ -231,14 +246,14 @@ export function useDictionary(
   }
 
   function scrollToStart(): void {
-    const first = rows.value[0];
+    const first = visibleRows.value[0];
     if (first?.id !== undefined) {
       scrollToRow(first.id);
     }
   }
 
   function scrollToEnd(): void {
-    const last = rows.value[rows.value.length - 1];
+    const last = visibleRows.value[visibleRows.value.length - 1];
     if (last?.id !== undefined) {
       scrollToRow(last.id);
     }
@@ -266,7 +281,7 @@ export function useDictionary(
       searchMatches.value = new Set();
       return;
     }
-    const matches = rows.value
+    const matches = visibleRows.value
       .filter((row) => row.text.toLowerCase().includes(query))
       .map((row) => row.id)
       .filter((id): id is number => id !== undefined);
@@ -321,6 +336,8 @@ export function useDictionary(
 
   return {
     rows,
+    visibleRows,
+    pageScope,
     languages,
     sourceLang,
     targetLang,
