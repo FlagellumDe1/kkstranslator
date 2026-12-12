@@ -3,7 +3,14 @@
     <q-page-container>
       <q-page class="q-pa-md">
         <div class="dictionary-header">
-          <q-btn round size="sm" icon="arrow_back" @click="goBack">
+          <q-btn
+            round
+            size="sm"
+            icon="arrow_back"
+            color="grey-4"
+            text-color="grey-10"
+            @click="goBack"
+          >
             <q-tooltip>Назад</q-tooltip>
           </q-btn>
         </div>
@@ -433,9 +440,6 @@ async function doClearDictionary(): Promise<void> {
   background: #fff;
   border: 1px solid rgba(25, 118, 210, 0.25);
   border-radius: 16px;
-  box-shadow:
-    0 8px 32px rgba(25, 35, 60, 0.12),
-    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .translator-col {

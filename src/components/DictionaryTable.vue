@@ -52,8 +52,5 @@ const onRetryAll = (row: TTranslation): void => emit('retry-all', row);
   padding: 20px 28px;
   background: #fff;
   border-radius: 16px;
-  box-shadow:
-    0 8px 32px rgba(25, 35, 60, 0.06),
-    0 1px 2px rgba(25, 35, 60, 0.04);
 }
 </style>

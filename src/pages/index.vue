@@ -88,9 +88,7 @@
         </q-dialog>
         <q-dialog v-model="deleteDialogVisible">
           <q-card class="books-dialog">
-            <q-card-section class="text-subtitle1">
-              Удалить книгу и её словарь?
-            </q-card-section>
+            <q-card-section class="text-subtitle1"> Удалить книгу и её словарь? </q-card-section>
             <q-card-actions align="around">
               <q-btn flat no-caps label="Отмена" color="primary" v-close-popup />
               <q-btn
@@ -244,22 +242,18 @@ onMounted(() => {
 }
 
 .books-list {
+  background: #fff;
   border-radius: 12px;
   overflow: hidden;
-  box-shadow:
-    0 8px 32px rgba(25, 35, 60, 0.12),
-    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .books-info-col {
   flex: 1 1 80%;
   min-width: 0;
   padding: 16px;
+  background: #fff;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 12px;
-  box-shadow:
-    0 8px 32px rgba(25, 35, 60, 0.12),
-    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .books-list :deep(.q-item__section) {
@@ -299,9 +293,6 @@ onMounted(() => {
 .books-add-btn {
   align-self: stretch;
   border-radius: 8px;
-  box-shadow:
-    0 8px 32px rgba(25, 35, 60, 0.12),
-    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .import-input {

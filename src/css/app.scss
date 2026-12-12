@@ -1,6 +1,7 @@
 // app global css
 
 body {
+  background: #1d1d1d;
   font-family:
     system-ui,
     -apple-system,
@@ -15,7 +16,7 @@ body {
 }
 
 .q-page {
-  background: linear-gradient(160deg, #f5f7fa 0%, #eef1f6 100%);
+  background: #1d1d1d;
 }
 
 .q-tooltip {
@@ -27,7 +28,7 @@ body {
   margin: 16px auto 0;
   text-align: center;
   font-size: 13px;
-  color: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.5);
   user-select: none;
 }
 
@@ -36,7 +37,7 @@ body {
   left: 16px;
   bottom: 12px;
   font-size: 13px;
-  color: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.5);
   user-select: none;
 }
 
