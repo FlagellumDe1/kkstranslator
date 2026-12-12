@@ -1,5 +1,5 @@
 <template>
-  <q-layout view="lHh Lpr lFf">
+  <q-layout>
     <q-page-container>
       <q-page class="q-pa-md">
         <div class="books-layout">
@@ -231,6 +231,7 @@ onMounted(() => {
   display: flex;
   gap: 24px;
   align-items: flex-start;
+  max-width: 1024px;
   margin: 24px auto 0;
 }
 
@@ -242,13 +243,23 @@ onMounted(() => {
   gap: 12px;
 }
 
+.books-list {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
+}
+
 .books-info-col {
   flex: 1 1 80%;
   min-width: 0;
-  min-height: 200px;
   padding: 16px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 12px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .books-list :deep(.q-item__section) {
@@ -288,6 +299,9 @@ onMounted(() => {
 .books-add-btn {
   align-self: stretch;
   border-radius: 8px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .import-input {
