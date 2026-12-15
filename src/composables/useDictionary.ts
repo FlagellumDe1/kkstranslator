@@ -16,10 +16,7 @@ type TUseDictionaryOptions = {
   page?: () => number | null;
 };
 
-export function useDictionary(
-  bookId: string | Ref<string>,
-  options: TUseDictionaryOptions = {},
-) {
+export function useDictionary(bookId: string | Ref<string>, options: TUseDictionaryOptions = {}) {
   const currentBookId = computed(() => (typeof bookId === 'string' ? bookId : bookId.value));
   const currentPage = computed(() => options.page?.() ?? null);
   const $q = useQuasar();
@@ -54,15 +51,43 @@ export function useDictionary(
   }
 
   async function persistRow(row: TTranslation): Promise<void> {
+    if (!rows.value.includes(row)) {
+      return;
+    }
     row.status = deriveRowStatus(row);
     await update({ ...row });
   }
 
+  const requestGeneration = new WeakMap<TTranslation, Record<TTranslationField, number>>();
+
+  function nextGeneration(row: TTranslation, field: TTranslationField): number {
+    const current = requestGeneration.get(row) ?? { transcription: 0, translation: 0 };
+    const next = { ...current, [field]: current[field] + 1 };
+    requestGeneration.set(row, next);
+    return next[field];
+  }
+
+  function isRequestCurrent(
+    row: TTranslation,
+    field: TTranslationField,
+    generation: number,
+  ): boolean {
+    return rows.value.includes(row) && requestGeneration.get(row)?.[field] === generation;
+  }
+
   async function runTranslation(row: TTranslation): Promise<void> {
+    const generation = nextGeneration(row, 'translation');
     try {
-      row.translation = await translate(row.text, row.sourceLang, row.targetLang);
+      const translation = await translate(row.text, row.sourceLang, row.targetLang);
+      if (!isRequestCurrent(row, 'translation', generation)) {
+        return;
+      }
+      row.translation = translation;
       row.translationStatus = 'done';
     } catch (e) {
+      if (!isRequestCurrent(row, 'translation', generation)) {
+        return;
+      }
       console.error(e);
       row.translationStatus = 'error';
       $q.notify({
@@ -75,10 +100,18 @@ export function useDictionary(
   }
 
   async function runTranscription(row: TTranslation): Promise<void> {
+    const generation = nextGeneration(row, 'transcription');
     try {
-      row.transcription = await getPhonetics(row.text);
+      const phonetics = await getPhonetics(row.text);
+      if (!isRequestCurrent(row, 'transcription', generation)) {
+        return;
+      }
+      row.transcription = phonetics;
       row.transcriptionStatus = 'done';
     } catch (e) {
+      if (!isRequestCurrent(row, 'transcription', generation)) {
+        return;
+      }
       console.error(e);
       row.transcriptionStatus = 'error';
       $q.notify({
@@ -175,7 +208,7 @@ export function useDictionary(
   }
 
   async function removeWord(row: TTranslation): Promise<void> {
-    if (row.id === undefined || row.status === 'pending') {
+    if (row.id === undefined) {
       return;
     }
     try {
