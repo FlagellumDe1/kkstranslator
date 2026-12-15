@@ -442,6 +442,7 @@ onUnmounted(() => {
 
 <style scoped>
 .reader-actions {
+  max-width: fit-content;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -460,6 +461,7 @@ onUnmounted(() => {
 }
 
 .reader-toolbar {
+  max-width: fit-content;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -538,9 +540,12 @@ onUnmounted(() => {
 }
 
 .reader-dictionary {
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(25, 35, 60, 0.12), 0 2px 6px rgba(25, 35, 60, 0.08);
   flex-shrink: 0;
   max-height: calc(100vh - 215px);
   overflow-y: auto;
+  padding: 16px;
 }
 
 .dictionary-scope {
