@@ -441,7 +441,15 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.reader {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
 .reader-actions {
+  flex-shrink: 0;
   max-width: fit-content;
   display: flex;
   align-items: center;
@@ -461,6 +469,7 @@ onUnmounted(() => {
 }
 
 .reader-toolbar {
+  flex-shrink: 0;
   max-width: fit-content;
   display: flex;
   align-items: center;
@@ -510,7 +519,9 @@ onUnmounted(() => {
 .reader-content {
   display: flex;
   gap: 15px;
-  align-items: flex-start;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .reader-splitter {
@@ -529,7 +540,6 @@ onUnmounted(() => {
 .document-viewer {
   flex: 1;
   min-width: 0;
-  height: calc(100vh - 215px);
   overflow: auto;
   padding: 16px;
   background: #fff;
@@ -543,7 +553,6 @@ onUnmounted(() => {
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(25, 35, 60, 0.12), 0 2px 6px rgba(25, 35, 60, 0.08);
   flex-shrink: 0;
-  max-height: calc(100vh - 215px);
   overflow-y: auto;
   padding: 16px;
 }
