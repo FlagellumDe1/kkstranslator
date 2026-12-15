@@ -57,6 +57,9 @@
                 </q-btn>
               </div>
             </template>
+            <template v-else>
+              <div class="books-empty">Добавьте книгу чтобы начать работу</div>
+            </template>
           </div>
         </div>
         <q-dialog v-model="renameDialogVisible">
@@ -132,8 +135,9 @@ const selectedBook = computed(
 async function refresh(): Promise<void> {
   try {
     books.value = await getAll();
-    if (selectedId.value !== null && selectedBook.value === null) {
-      selectedId.value = null;
+    const firstBook = books.value[0];
+    if (selectedBook.value === null && firstBook) {
+      selectedId.value = firstBook.id;
     }
   } catch (e) {
     console.error(e);
@@ -254,6 +258,16 @@ onMounted(() => {
   background: #fff;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 12px;
+}
+
+.books-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  font-size: 16px;
+  color: rgba(0, 0, 0, 0.54);
+  text-align: center;
 }
 
 .books-list :deep(.q-item__section) {

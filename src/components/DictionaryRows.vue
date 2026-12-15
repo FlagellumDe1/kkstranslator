@@ -24,7 +24,7 @@
       <template v-else>
         {{ row.text }}
         <q-btn
-          v-if="!readonly && row.status !== 'pending' && row.id !== undefined"
+          v-if="!readonly && row.id !== undefined"
           flat
           dense
           round
@@ -36,7 +36,7 @@
           <q-tooltip>Изменить слово</q-tooltip>
         </q-btn>
         <q-btn
-          v-if="!readonly && canDelete(row)"
+          v-if="!readonly && row.id !== undefined"
           flat
           dense
           round
@@ -48,7 +48,7 @@
           <q-tooltip>Удалить слово</q-tooltip>
         </q-btn>
         <q-btn
-          v-if="!readonly && row.status !== 'pending' && row.id !== undefined"
+          v-if="!readonly && row.id !== undefined"
           flat
           dense
           round
@@ -90,22 +90,22 @@
         @keydown.esc="cancelEdit"
         @blur="cancelEdit"
       />
-      <q-spinner-dots v-else-if="row.translationStatus === 'pending'" size="20px" color="grey-6" />
-      <q-btn
-        v-else-if="!readonly && row.translationStatus === 'error'"
-        flat
-        dense
-        round
-        size="sm"
-        icon="error_outline"
-        color="negative"
-        class="delete-btn"
-        @click="emitRetryField(row, 'translation')"
-      >
-        <q-tooltip>Не удалось выполнить перевод — нажмите, чтобы повторить</q-tooltip>
-      </q-btn>
       <template v-else>
-        {{ row.translation || (readonly ? '-' : '') }}
+        <q-spinner-dots v-if="row.translationStatus === 'pending'" size="20px" color="grey-6" />
+        <q-btn
+          v-else-if="!readonly && row.translationStatus === 'error'"
+          flat
+          dense
+          round
+          size="sm"
+          icon="error_outline"
+          color="negative"
+          class="delete-btn"
+          @click="emitRetryField(row, 'translation')"
+        >
+          <q-tooltip>Не удалось выполнить перевод — нажмите, чтобы повторить</q-tooltip>
+        </q-btn>
+        <template v-else>{{ row.translation || (readonly ? '-' : '') }}</template>
         <q-btn
           v-if="!readonly && row.id !== undefined"
           flat
@@ -119,7 +119,7 @@
           <q-tooltip>Изменить перевод</q-tooltip>
         </q-btn>
         <q-btn
-          v-if="!readonly && canDelete(row)"
+          v-if="!readonly && row.id !== undefined"
           flat
           dense
           round
@@ -168,7 +168,7 @@ function isEditing(row: TTranslation, field: 'text' | 'translation'): boolean {
 }
 
 function startEdit(row: TTranslation, field: 'text' | 'translation'): void {
-  if (row.id === undefined || row.status === 'pending') {
+  if (row.id === undefined) {
     return;
   }
   editing.value = { id: row.id, field };
@@ -205,10 +205,6 @@ function emitRetryField(row: TTranslation, field: TTranslationField): void {
 
 function emitRetryAll(row: TTranslation): void {
   emit('retry-all', row);
-}
-
-function canDelete(row: TTranslation): boolean {
-  return row.id !== undefined && row.status !== 'pending';
 }
 </script>
 

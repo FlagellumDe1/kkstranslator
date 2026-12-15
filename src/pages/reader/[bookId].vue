@@ -1,7 +1,7 @@
 <template>
   <div class="reader q-pa-md">
     <div class="reader-actions">
-      <q-btn round size="sm" icon="arrow_back" color="grey-4" text-color="grey-10" @click="goBack">
+      <q-btn round size="sm" icon="arrow_back" @click="goBack">
         <q-tooltip>Назад</q-tooltip>
       </q-btn>
       <span v-if="bookName" class="reader-doc-name">{{ bookName }}</span>
@@ -14,7 +14,6 @@
           round
           size="sm"
           icon="chevron_left"
-          color="grey-4"
           :disable="currentPage <= 1"
           @click="goToPage(currentPage - 1)"
         >
@@ -39,7 +38,6 @@
           round
           size="sm"
           icon="chevron_right"
-          color="grey-4"
           :disable="numPages === 0 || currentPage >= numPages"
           @click="goToPage(currentPage + 1)"
         >
@@ -52,7 +50,6 @@
           round
           size="sm"
           icon="zoom_out"
-          color="grey-4"
           :disable="zoom <= MIN_ZOOM"
           @click="zoomOut"
         >
@@ -65,7 +62,6 @@
           round
           size="sm"
           icon="zoom_in"
-          color="grey-4"
           :disable="zoom >= MAX_ZOOM"
           @click="zoomIn"
         >
@@ -77,7 +73,6 @@
           round
           size="sm"
           icon="fit_screen"
-          color="grey-4"
           :disable="zoom === 1"
           @click="resetZoom"
         >
@@ -447,22 +442,36 @@ onUnmounted(() => {
 
 <style scoped>
 .reader-actions {
+  max-width: fit-content;
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 8px 16px;
   margin-bottom: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .reader-doc-name {
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(0, 0, 0, 0.7);
   font-size: 14px;
 }
 
 .reader-toolbar {
+  max-width: fit-content;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .page-input {
@@ -471,7 +480,6 @@ onUnmounted(() => {
 
 .page-input :deep(input) {
   text-align: center;
-  color: rgba(255, 255, 255, 0.85);
 }
 
 .page-input :deep(input::-webkit-outer-spin-button),
@@ -481,7 +489,7 @@ onUnmounted(() => {
 }
 
 .page-total {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(0, 0, 0, 0.6);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -494,7 +502,7 @@ onUnmounted(() => {
 .zoom-indicator {
   min-width: 44px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(0, 0, 0, 0.7);
   font-size: 14px;
   user-select: none;
 }
@@ -521,16 +529,23 @@ onUnmounted(() => {
 .document-viewer {
   flex: 1;
   min-width: 0;
-  height: calc(100vh - 175px);
+  height: calc(100vh - 215px);
   overflow: auto;
-  background: #525659;
-  border-radius: 4px;
+  padding: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .reader-dictionary {
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(25, 35, 60, 0.12), 0 2px 6px rgba(25, 35, 60, 0.08);
   flex-shrink: 0;
-  max-height: calc(100vh - 175px);
+  max-height: calc(100vh - 215px);
   overflow-y: auto;
+  padding: 16px;
 }
 
 .dictionary-scope {
