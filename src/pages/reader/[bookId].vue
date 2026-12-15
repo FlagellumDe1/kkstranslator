@@ -1,7 +1,7 @@
 <template>
   <div class="reader q-pa-md">
     <div class="reader-actions">
-      <q-btn round size="sm" icon="arrow_back" color="grey-4" text-color="grey-10" @click="goBack">
+      <q-btn round size="sm" icon="arrow_back" @click="goBack">
         <q-tooltip>Назад</q-tooltip>
       </q-btn>
       <span v-if="bookName" class="reader-doc-name">{{ bookName }}</span>
@@ -14,7 +14,6 @@
           round
           size="sm"
           icon="chevron_left"
-          color="grey-4"
           :disable="currentPage <= 1"
           @click="goToPage(currentPage - 1)"
         >
@@ -39,7 +38,6 @@
           round
           size="sm"
           icon="chevron_right"
-          color="grey-4"
           :disable="numPages === 0 || currentPage >= numPages"
           @click="goToPage(currentPage + 1)"
         >
@@ -52,7 +50,6 @@
           round
           size="sm"
           icon="zoom_out"
-          color="grey-4"
           :disable="zoom <= MIN_ZOOM"
           @click="zoomOut"
         >
@@ -65,7 +62,6 @@
           round
           size="sm"
           icon="zoom_in"
-          color="grey-4"
           :disable="zoom >= MAX_ZOOM"
           @click="zoomIn"
         >
@@ -77,7 +73,6 @@
           round
           size="sm"
           icon="fit_screen"
-          color="grey-4"
           :disable="zoom === 1"
           @click="resetZoom"
         >
@@ -454,7 +449,7 @@ onUnmounted(() => {
 }
 
 .reader-doc-name {
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(0, 0, 0, 0.7);
   font-size: 14px;
 }
 
@@ -471,7 +466,6 @@ onUnmounted(() => {
 
 .page-input :deep(input) {
   text-align: center;
-  color: rgba(255, 255, 255, 0.85);
 }
 
 .page-input :deep(input::-webkit-outer-spin-button),
@@ -481,7 +475,7 @@ onUnmounted(() => {
 }
 
 .page-total {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(0, 0, 0, 0.6);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -494,7 +488,7 @@ onUnmounted(() => {
 .zoom-indicator {
   min-width: 44px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(0, 0, 0, 0.7);
   font-size: 14px;
   user-select: none;
 }

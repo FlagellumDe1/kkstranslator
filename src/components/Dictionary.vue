@@ -3,14 +3,7 @@
     <q-page-container>
       <q-page class="q-pa-md">
         <div class="dictionary-header">
-          <q-btn
-            round
-            size="sm"
-            icon="arrow_back"
-            color="grey-4"
-            text-color="grey-10"
-            @click="goBack"
-          >
+          <q-btn round size="sm" icon="arrow_back" @click="goBack">
             <q-tooltip>Назад</q-tooltip>
           </q-btn>
         </div>
