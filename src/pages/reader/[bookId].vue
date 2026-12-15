@@ -445,7 +445,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 8px 16px;
   margin-bottom: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .reader-doc-name {
@@ -457,7 +463,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .page-input {
@@ -515,15 +527,19 @@ onUnmounted(() => {
 .document-viewer {
   flex: 1;
   min-width: 0;
-  height: calc(100vh - 175px);
+  height: calc(100vh - 215px);
   overflow: auto;
-  background: #525659;
-  border-radius: 4px;
+  padding: 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 32px rgba(25, 35, 60, 0.12),
+    0 2px 6px rgba(25, 35, 60, 0.08);
 }
 
 .reader-dictionary {
   flex-shrink: 0;
-  max-height: calc(100vh - 175px);
+  max-height: calc(100vh - 215px);
   overflow-y: auto;
 }
 
